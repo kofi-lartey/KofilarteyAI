@@ -8,6 +8,7 @@ const defaults = {
     headline: '',
     handle: '',
     sellerType: 'digital',
+    sellerTypes: ['digital'],
     avatar: '',
     niches: [],
     links: { linkedin: '', x: '', website: '' },
@@ -31,10 +32,15 @@ export function loadOnboarding() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(defaults);
     const parsed = JSON.parse(raw);
+    const profile = { ...defaults.profile, ...(parsed.profile || {}), links: { ...defaults.profile.links, ...((parsed.profile || {}).links || {}) } };
+    if (!Array.isArray(profile.sellerTypes)) {
+      profile.sellerTypes = profile.sellerType ? [profile.sellerType] : [...defaults.profile.sellerTypes];
+    }
+    if (!profile.sellerType && profile.sellerTypes.length) profile.sellerType = profile.sellerTypes[0];
     return {
       ...structuredClone(defaults),
       ...parsed,
-      profile: { ...defaults.profile, ...(parsed.profile || {}), links: { ...defaults.profile.links, ...((parsed.profile || {}).links || {}) } },
+      profile,
       ai: { ...defaults.ai, ...(parsed.ai || {}) },
       draft: { ...defaults.draft, ...(parsed.draft || {}), intro: { ...defaults.draft.intro, ...((parsed.draft || {}).intro || {}) }, products: ((parsed.draft || {}).products || defaults.draft.products) },
       payment: { ...defaults.payment, ...(parsed.payment || {}) },

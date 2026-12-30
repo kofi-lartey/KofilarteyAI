@@ -124,7 +124,7 @@ export default function AboutYou() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <span className="font-label text-[13px] font-semibold text-ink">What do you sell?</span>
-                  <p className="mt-1 text-[13px] text-muted">Choose your primary seller type so we tailor your setup.</p>
+                  <p className="mt-1 text-[13px] text-muted">Select all that apply so we tailor your setup.</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -133,12 +133,17 @@ export default function AboutYou() {
                   { key: 'services', title: 'Services / coaching', desc: 'Bookings, consultations, 1:1 sessions.' },
                   { key: 'physical', title: 'Physical products', desc: 'Goods with variants, stock, delivery.' },
                 ].map((opt) => {
-                  const active = p.sellerType === opt.key;
+                  const selectedTypes = Array.isArray(p.sellerTypes) ? p.sellerTypes : (p.sellerType ? [p.sellerType] : []);
+                  const active = selectedTypes.includes(opt.key);
                   return (
-                    <button key={opt.key} type="button" onClick={() => setProfile({ sellerType: opt.key })} className={`text-left rounded-2xl border p-4 transition-all ${active ? 'border-violetBrand-300 bg-violetBrand-50/70 ring-2 ring-violetBrand-100' : 'border-lineSoft bg-white hover:border-violetBrand-200 hover:bg-surfaceCard/70'}`}>
+                    <button key={opt.key} type="button" aria-pressed={active} onClick={() => {
+                      const current = Array.isArray(p.sellerTypes) ? p.sellerTypes : (p.sellerType ? [p.sellerType] : []);
+                      const next = current.includes(opt.key) ? current.filter((k) => k !== opt.key) : [...current, opt.key];
+                      setProfile({ sellerTypes: next, sellerType: next[0] || '' });
+                    }} className={`text-left rounded-2xl border p-4 transition-all ${active ? 'border-violetBrand-300 bg-violetBrand-50/70 ring-2 ring-violetBrand-100' : 'border-lineSoft bg-white hover:border-violetBrand-200 hover:bg-surfaceCard/70'}`}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-title text-[14px] font-semibold text-ink">{opt.title}</span>
-                        <span className={`w-4 h-4 rounded-full border inline-flex items-center justify-center ${active ? 'border-violetBrand-600 bg-violetBrand-600' : 'border-lineInput bg-white'}`}>{active ? <Check className="h-2.5 w-2.5 text-white" aria-hidden="true" /> : null}</span>
+                        <span className={`w-4 h-4 rounded-md border inline-flex items-center justify-center ${active ? 'border-violetBrand-600 bg-violetBrand-600' : 'border-lineInput bg-white'}`}>{active ? <Check className="h-2.5 w-2.5 text-white" aria-hidden="true" /> : null}</span>
                       </div>
                       <p className="mt-1.5 font-body text-[12px] leading-5 text-muted">{opt.desc}</p>
                     </button>

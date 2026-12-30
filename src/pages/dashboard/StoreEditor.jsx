@@ -25,7 +25,8 @@ import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import PublishSuccessModal from '../../components/dashboard/PublishSuccessModal';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { getMyStore, updateMyStore } from '../../lib/profileApi';
-import { listMyProducts, updateProduct } from '../../lib/productsApi';
+import { createProduct, listMyProducts, updateProduct } from '../../lib/productsApi';
+import { loadOnboarding, saveOnboarding } from '../../components/onboarding/onboardingStore';
 
 const ADD_BLOCK_OPTIONS = [
   { id: 'paid-download', title: 'Paid download', description: 'Sell CV templates, PDF guides, or Notion kits with instant delivery.', icon: FileText, iconWrap: 'bg-primary-tint text-primary', badge: 'Popular' },
@@ -57,6 +58,39 @@ function toneFor(type) {
   if (type === 'booking') return { wrap: 'bg-primary-tint text-primary', soft: 'bg-primary-tint/30' };
   if (type === 'free-download') return { wrap: 'bg-coral-tint text-on-coral-tint', soft: 'bg-coral-tint/30' };
   return { wrap: 'bg-primary-tint text-primary', soft: 'bg-primary-tint/30' };
+}
+
+function normalizeProductType(type = '') {
+  const t = String(type).toLowerCase();
+  if (t.includes('book')) return 'booking';
+  if (t.includes('physical')) return 'physical';
+  if (t.includes('free')) return 'free-download';
+  if (t.includes('link')) return 'link';
+  return 'digital';
+}
+
+function priceToPence(price) {
+  if (price === null || price === undefined) return 0;
+  const raw = String(price).trim().toLowerCase();
+  if (!raw || raw === 'free') return 0;
+  const n = Number(raw.replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 100);
+}
+
+function mapDraftProduct(p, idx) {
+  const type = normalizeProductType(p?.type);
+  const title = String(p?.title || `Product ${idx + 1}`).trim() || `Product ${idx + 1}`;
+  const description = String(p?.description || '').trim();
+  return {
+    title,
+    description,
+    type,
+    price: priceToPence(p?.price),
+    currency: 'GBP',
+    status: 'draft',
+    isActive: false,
+  };
 }
 
 function mapProduct(p) {
@@ -149,6 +183,7 @@ export default function StoreEditor() {
   const [store, setStore] = useState({ handle: '', displayName: '', bio: '', isPublic: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [importing, setImporting] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -165,6 +200,43 @@ export default function StoreEditor() {
   };
 
   useEffect(() => { load(); }, []);
+
+  const onboardingDraft = useMemo(() => loadOnboarding(), []);
+  const draftProducts = Array.isArray(onboardingDraft?.draft?.products) ? onboardingDraft.draft.products : [];
+  const canImportDraft = !loading && blocks.length === 0 && (draftProducts.length > 0 || Boolean(onboardingDraft?.draft?.intro?.body));
+
+  const importDraft = async () => {
+    if (importing) return;
+    setImporting(true);
+    setError('');
+    const draft = loadOnboarding();
+    const products = Array.isArray(draft?.draft?.products) ? draft.draft.products : [];
+    const intro = draft?.draft?.intro?.body?.trim() || '';
+    const displayName = draft?.profile?.name?.trim() || '';
+
+    const storePatch = {};
+    if (!store.displayName && displayName) storePatch.displayName = displayName;
+    if (!store.bio && intro) storePatch.bio = intro;
+    if (Object.keys(storePatch).length) {
+      const sr = await updateMyStore(storePatch);
+      if (sr.ok) setStore((s) => ({ ...s, ...storePatch }));
+    }
+
+    let created = 0;
+    for (let i = 0; i < products.length; i += 1) {
+      const payload = mapDraftProduct(products[i], i);
+      const r = await createProduct(payload);
+      if (r.ok) created += 1;
+    }
+
+    await load();
+    if (created > 0 || Object.keys(storePatch).length) {
+      saveOnboarding({ ...draft, draft: { ...(draft.draft || {}), importedToStore: true, importedAt: new Date().toISOString() } });
+    } else if (products.length > 0) {
+      setError('Could not import draft products. Check your connection and try again.');
+    }
+    setImporting(false);
+  };
 
   const liveBlocks = useMemo(() => blocks.filter((b) => b.active), [blocks]);
   const stats = useMemo(() => ([
@@ -289,6 +361,19 @@ export default function StoreEditor() {
                   </div>
 
                   <div className="p-5 sm:p-6 flex flex-col gap-4">
+                    {canImportDraft ? (
+                      <div className="rounded-2xl border border-primary/20 bg-primary-tint/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="font-title text-title-md text-on-surface">AI draft found</p>
+                          <p className="font-body text-body-sm text-on-surface-variant mt-1">Import your onboarding intro and {draftProducts.length} draft product{draftProducts.length === 1 ? '' : 's'} into real store products.</p>
+                        </div>
+                        <button type="button" onClick={importDraft} disabled={importing} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3 font-label text-label-md hover:bg-primary-container transition-colors shadow-sm disabled:opacity-60 shrink-0">
+                          <Sparkles className="h-4 w-4" aria-hidden="true" />
+                          <span>{importing ? 'Importing…' : 'Import AI draft'}</span>
+                        </button>
+                      </div>
+                    ) : null}
+
                     <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-low/40 flex items-center justify-between gap-4 p-4 sm:p-5">
                       <div className="flex items-center min-w-0 gap-4">
                         <div className="relative shrink-0">
