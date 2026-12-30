@@ -91,10 +91,12 @@ export function getCurrentUser() {
   });
 }
 
-export function verifyEmail(token) {
+export function verifyEmail(token, email) {
+  const body = { token };
+  if (email) body.email = email;
   return request("/verify-email", {
     method: "POST",
-    body: { token },
+    body,
   }).then((result) => {
     if (!result.ok) return { ok: false, error: result.error || "Verification failed." };
     return { ok: true, user: publicUser(result.user || {}) };

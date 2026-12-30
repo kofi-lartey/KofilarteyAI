@@ -42,20 +42,16 @@ export default function VerifyEmail() {
     }
 
     ;(async () => {
-      const result = await verifyEmail(token)
+      const result = await verifyEmail(token, emailParam)
       if (result.ok) {
         setStatus('success')
         if (result.user?.email) setEmail(result.user.email)
-        const state = loadOnboarding()
-        if (state.status?.state !== 'success') {
-          window.setTimeout(() => navigate('/onboarding/about-you'), 1200)
-        }
       } else {
         setStatus('error')
         setMessage(result.error || 'This verification link is invalid or has expired.')
       }
     })()
-  }, [token, verifyEmail, navigate])
+  }, [token, emailParam, verifyEmail, navigate])
 
   async function handleResend(event) {
     event.preventDefault()
@@ -116,11 +112,11 @@ export default function VerifyEmail() {
               Email verified
             </h1>
             <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
-              Your store is ready. Next, we’ll help you set it up.
+              Your email is confirmed. Sign in to continue setting up your store.
             </p>
           </div>
-          <PrimaryButton as={Link} to="/onboarding/about-you">
-            Continue setup
+          <PrimaryButton as={Link} to="/login">
+            Continue to sign in
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </PrimaryButton>
         </div>
