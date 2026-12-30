@@ -74,7 +74,11 @@ export default function AboutYou() {
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-lineSoft bg-surfaceCard/70 p-4 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <img src={p.avatar} alt={`${p.name || 'Coach'} profile preview`} className="h-[72px] w-[72px] shrink-0 rounded-full object-cover ring-4 ring-white shadow-md" />
+                                        {p.avatar ? (
+                      <img src={p.avatar} alt={`${p.name || 'Coach'} profile preview`} className="h-[72px] w-[72px] shrink-0 rounded-full object-cover ring-4 ring-white shadow-md" />
+                    ) : (
+                      <div className="h-[72px] w-[72px] shrink-0 rounded-full bg-violetBrand-100 text-violetBrand-700 ring-4 ring-white shadow-md inline-flex items-center justify-center font-display text-xl font-bold">{(p.name || 'Y').trim().charAt(0).toUpperCase()}</div>
+                    )}
                     <span className="absolute -bottom-1 -right-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-violetBrand-600 text-white ring-2 ring-white">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
@@ -192,7 +196,11 @@ export default function AboutYou() {
             </div>
 
             <div className="flex flex-col items-center gap-4 px-6 py-8 text-center">
-              <img src={p.avatar} alt={p.name || 'Profile'} className="h-24 w-24 rounded-full object-cover ring-4 ring-white shadow-lg" />
+                            {p.avatar ? (
+                <img src={p.avatar} alt={p.name || 'Profile'} className="h-24 w-24 rounded-full object-cover ring-4 ring-white shadow-lg" />
+              ) : (
+                <div className="h-24 w-24 rounded-full bg-violetBrand-100 text-violetBrand-700 ring-4 ring-white shadow-lg inline-flex items-center justify-center font-display text-2xl font-bold">{(p.name || 'Y').trim().charAt(0).toUpperCase()}</div>
+              )}
               <div>
                 <div className="flex items-center justify-center gap-2">
                   <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">{p.name || 'Your Name'}</h2>
@@ -227,6 +235,10 @@ export default function AboutYou() {
     </OnboardingLayout>
   );
 }
+
+
+
+
 
 
 

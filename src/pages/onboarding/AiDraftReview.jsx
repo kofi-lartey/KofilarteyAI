@@ -97,7 +97,11 @@ export default function AiDraftReview() {
               </div>
             </div>
             <div className="flex items-start gap-4 rounded-2xl bg-surfaceCard/70 p-5 ring-1 ring-lineSoft/60">
-              <img src={data.profile.avatar} alt={data.profile.name} className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" />
+                            {data.profile.avatar ? (
+                <img src={data.profile.avatar} alt={data.profile.name || 'Profile'} className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" />
+              ) : (
+                <div className="h-14 w-14 shrink-0 rounded-full bg-violetBrand-100 text-violetBrand-700 ring-2 ring-white shadow-sm inline-flex items-center justify-center font-display text-lg font-bold">{(data.profile.name || 'Y').trim().charAt(0).toUpperCase()}</div>
+              )}
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-ink">{data.profile.name}</h2>
                 {editing === 'intro' ? (
@@ -146,3 +150,4 @@ export default function AiDraftReview() {
     </OnboardingLayout>
   );
 }
+
