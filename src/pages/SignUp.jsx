@@ -9,7 +9,6 @@ import PrimaryButton from '../components/auth/PrimaryButton';
 import SecondaryButton from '../components/auth/SecondaryButton';
 import StatusAlert from '../components/auth/StatusAlert';
 import TextInput from '../components/auth/TextInput';
-import DemoLinkBox from '../components/auth/DemoLinkBox';
 
 const TAKEN_HANDLES = new Set(['admin', 'support', 'test', 'kofilartey', 'help', 'api', 'www']);
 
@@ -46,7 +45,6 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('coaching2026');
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [verificationUrl, setVerificationUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
   const [resendMessage, setResendMessage] = useState('');
@@ -78,7 +76,6 @@ export default function SignUpPage() {
       return;
     }
     resetOnboarding()
-    setVerificationUrl(result.demoVerificationUrl || '');
     setSubmitted(true);
     setCooldown(30);
   }
@@ -91,8 +88,7 @@ export default function SignUpPage() {
     const result = await resendVerification(email);
     setLoading(false);
     if (result.ok) {
-      if (result.demoVerificationUrl) setVerificationUrl(result.demoVerificationUrl);
-      setResendMessage('A new verification link is ready.');
+      setResendMessage('A new verification link was sent.');
       setCooldown(30);
     } else {
       setResendError(result.error || 'Could not resend verification link.');
@@ -125,17 +121,9 @@ export default function SignUpPage() {
               Verify your email
             </h1>
             <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
-              We created a verification link for <span className="font-title text-on-surface">{email}</span>. Open it to activate <span className="font-title text-on-surface">kofilartey.com/{handle || 'yourname'}</span>.
+              We sent a verification link to <span className="font-title text-on-surface">{email}</span>. Open it to activate <span className="font-title text-on-surface">kofilartey.com/{handle || 'yourname'}</span>.
             </p>
           </div>
-
-          {verificationUrl ? (
-            <DemoLinkBox
-              title="Verification link (demo)"
-              description="This demo simulates the email. Open the link below to verify and continue setup."
-              url={verificationUrl}
-            />
-          ) : null}
 
           {resendMessage ? <StatusAlert type="success">{resendMessage}</StatusAlert> : null}
           {resendError ? <StatusAlert type="error">{resendError}</StatusAlert> : null}

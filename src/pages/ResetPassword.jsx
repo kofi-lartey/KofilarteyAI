@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CircleX, KeyRound, Loader2, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import { validateResetToken } from '../auth/authApi'
 import { validatePassword } from '../auth/password'
 import AuthLayout from '../components/auth/AuthLayout'
 import PasswordInput from '../components/auth/PasswordInput'
@@ -19,7 +18,7 @@ function strength(password) {
 }
 
 export default function ResetPassword() {
-  const { resetPassword: resetPasswordUser } = useAuth()
+  const { resetPassword: resetPasswordUser, validateResetToken } = useAuth()
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')
   const [password, setPassword] = useState('')
@@ -31,13 +30,20 @@ export default function ResetPassword() {
   const [tokenState, setTokenState] = useState({ checking: Boolean(token), valid: false, error: '' })
 
   useEffect(() => {
+    let active = true
     if (!token) {
       setTokenState({ checking: false, valid: false, error: 'This reset link is invalid or missing.' })
       return
     }
-    const result = validateResetToken(token)
-    setTokenState({ checking: false, valid: result.ok, error: result.error || '' })
-  }, [token])
+    ;(async () => {
+      const result = await validateResetToken(token)
+      if (!active) return
+      setTokenState({ checking: false, valid: result.ok, error: result.error || '' })
+    })()
+    return () => {
+      active = false
+    }
+  }, [token, validateResetToken])
 
   async function handleSubmit(event) {
     event.preventDefault()

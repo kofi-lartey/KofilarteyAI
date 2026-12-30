@@ -1,7 +1,10 @@
-const API_BASE =
-  import.meta.env.VITE_CART_API_BASE ||
-  import.meta.env.VITE_API_BASE ||
-  "http://localhost:7564/api/v1/cart";
+import { apiRequest } from "../lib/api";
+
+const CART_BASE = "/cart";
+
+function cartPath(path = "") {
+  return `${CART_BASE}${path}`;
+}
 
 function mapItems(items = []) {
   return items.map((item) => ({
@@ -11,17 +14,11 @@ function mapItems(items = []) {
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
-
-  if (!res.ok) {
-    throw new Error(`Cart request failed: ${res.status}`);
+  const result = await apiRequest(cartPath(path), options);
+  if (!result.ok) {
+    throw new Error(result.error || `Cart request failed: ${result.status}`);
   }
-
-  return res.json();
+  return { data: result };
 }
 
 let listeners = [];

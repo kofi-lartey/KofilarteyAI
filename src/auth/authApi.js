@@ -1,39 +1,13 @@
-﻿const API_BASE =
-  import.meta.env.VITE_AUTH_API_BASE ||
-  import.meta.env.VITE_API_BASE ||
-  "http://localhost:7564/api/v1/auth";
+﻿import { apiRequest } from "../lib/api";
 
-const headers = {
-  "Content-Type": "application/json",
-};
+const AUTH_BASE = "/auth";
+
+function authPath(path) {
+  return `${AUTH_BASE}${path}`;
+}
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: { ...headers, ...(options.headers || {}) },
-    ...options,
-  });
-
-  let body;
-  try {
-    body = await res.json();
-  } catch {
-    body = {};
-  }
-
-  if (!res.ok) {
-    const err = body.error || {};
-    return {
-      ok: false,
-      error: err.message || "Request failed.",
-      code: err.code,
-      fields: err.fields,
-      status: res.status,
-    };
-  }
-
-  const data = body.data || {};
-  return { ok: true, ...data, status: res.status };
+  return apiRequest(authPath(path), options);
 }
 
 export function normalizeEmail(email) {

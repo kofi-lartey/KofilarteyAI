@@ -37,8 +37,12 @@ import PublicProductSuccess from './pages/PublicProductSuccess'
 import StorefrontDemoTemplate from './pages/StorefrontDemoTemplate'
 
 function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, authLoading } = useAuth()
   const location = useLocation()
+
+  if (authLoading) {
+    return <div className="min-h-screen bg-surface" aria-busy="true" />
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />

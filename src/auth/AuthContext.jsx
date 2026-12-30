@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   forgotPassword,
   getCurrentUser,
@@ -7,13 +7,29 @@ import {
   resendVerification,
   resetPassword,
   signup,
+  validateResetToken,
   verifyEmail,
 } from './authApi'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getCurrentUser())
+  const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    getCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser)
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const signupUser = useCallback(async (values) => {
     const result = await signup(values)
@@ -27,14 +43,14 @@ export function AuthProvider({ children }) {
     return result
   }, [])
 
-  const verifyEmailUser = useCallback((token) => {
-    const result = verifyEmail(token)
+  const verifyEmailUser = useCallback(async (token) => {
+    const result = await verifyEmail(token)
     if (result.ok) setUser(result.user)
     return result
   }, [])
 
-  const logoutUser = useCallback(() => {
-    logout()
+  const logoutUser = useCallback(async () => {
+    await logout()
     setUser(null)
   }, [])
 
@@ -48,9 +64,12 @@ export function AuthProvider({ children }) {
     return result
   }, [])
 
+  const validateResetTokenUser = useCallback((token) => validateResetToken(token), [])
+
   const value = useMemo(
     () => ({
       user,
+      authLoading,
       isAuthenticated: Boolean(user),
       signup: signupUser,
       login: loginUser,
@@ -59,9 +78,11 @@ export function AuthProvider({ children }) {
       resendVerification: resendVerificationUser,
       forgotPassword: forgotPasswordUser,
       resetPassword: resetPasswordUser,
+      validateResetToken: validateResetTokenUser,
     }),
     [
       user,
+      authLoading,
       signupUser,
       loginUser,
       logoutUser,
@@ -69,6 +90,7 @@ export function AuthProvider({ children }) {
       resendVerificationUser,
       forgotPasswordUser,
       resetPasswordUser,
+      validateResetTokenUser,
     ],
   )
 

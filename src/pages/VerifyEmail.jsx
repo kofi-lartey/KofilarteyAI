@@ -5,7 +5,6 @@ import { useAuth } from '../auth/AuthContext'
 import { validateEmail } from '../auth/password'
 import { loadOnboarding } from '../components/onboarding/onboardingStore'
 import AuthLayout from '../components/auth/AuthLayout'
-import DemoLinkBox from '../components/auth/DemoLinkBox'
 import PrimaryButton from '../components/auth/PrimaryButton'
 import SecondaryButton from '../components/auth/SecondaryButton'
 import StatusAlert from '../components/auth/StatusAlert'
@@ -21,7 +20,6 @@ export default function VerifyEmail() {
   const [status, setStatus] = useState(token ? 'loading' : 'no-token')
   const [message, setMessage] = useState('')
   const [email, setEmail] = useState(emailParam || '')
-  const [demoUrl, setDemoUrl] = useState('')
   const [resendError, setResendError] = useState('')
   const [resendSuccess, setResendSuccess] = useState('')
   const [cooldown, setCooldown] = useState(0)
@@ -43,22 +41,23 @@ export default function VerifyEmail() {
       return
     }
 
-    const result = verifyEmail(token)
-    if (result.ok) {
-      setStatus('success')
-      if (result.user?.email) setEmail(result.user.email)
-      const state = loadOnboarding()
-      if (state.status?.state !== 'success') {
-        // keep success UI visible briefly, then route
-        window.setTimeout(() => navigate('/onboarding/about-you'), 1200)
+    ;(async () => {
+      const result = await verifyEmail(token)
+      if (result.ok) {
+        setStatus('success')
+        if (result.user?.email) setEmail(result.user.email)
+        const state = loadOnboarding()
+        if (state.status?.state !== 'success') {
+          window.setTimeout(() => navigate('/onboarding/about-you'), 1200)
+        }
+      } else {
+        setStatus('error')
+        setMessage(result.error || 'This verification link is invalid or has expired.')
       }
-    } else {
-      setStatus('error')
-      setMessage(result.error || 'This verification link is invalid or has expired.')
-    }
+    })()
   }, [token, verifyEmail, navigate])
 
-  function handleResend(event) {
+  async function handleResend(event) {
     event.preventDefault()
     if (cooldown > 0 || resending) return
     setResendError('')
@@ -70,11 +69,10 @@ export default function VerifyEmail() {
     }
 
     setResending(true)
-    const result = resendVerification(email)
+    const result = await resendVerification(email)
     setResending(false)
     if (result.ok) {
-      setDemoUrl(result.demoVerificationUrl)
-      setResendSuccess('A new verification link is ready.')
+      setResendSuccess('A new verification link was sent.')
       setCooldown(30)
     } else {
       setResendError(result.error)
@@ -163,15 +161,6 @@ export default function VerifyEmail() {
       </form>
 
       {resendSuccess && <StatusAlert type="success" className="auth-enter">{resendSuccess}</StatusAlert>}
-      {demoUrl && (
-        <div className="auth-enter">
-          <DemoLinkBox
-            title="Verification link (demo)"
-            description="This demo simulates the email. Open the link below to verify."
-            url={demoUrl}
-          />
-        </div>
-      )}
 
       <p className="font-body text-body-sm text-on-surface-variant text-center auth-enter-delay-2">
         Already verified?{' '}

@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  VITE_API_URL = "https://kofilarteyai-backend.onrender.com/api/v1"
 
 # SPA routing for React Router (BrowserRouter)
 [[redirects]]

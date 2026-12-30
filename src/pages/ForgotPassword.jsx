@@ -4,7 +4,6 @@ import { ArrowLeft, Mail, Send } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { validateEmail } from '../auth/password'
 import AuthLayout from '../components/auth/AuthLayout'
-import DemoLinkBox from '../components/auth/DemoLinkBox'
 import PrimaryButton from '../components/auth/PrimaryButton'
 import SecondaryButton from '../components/auth/SecondaryButton'
 import StatusAlert from '../components/auth/StatusAlert'
@@ -15,7 +14,6 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
-  const [resetUrl, setResetUrl] = useState('')
   const [resending, setResending] = useState(false)
   const [resendSuccess, setResendSuccess] = useState('')
   const [resendError, setResendError] = useState('')
@@ -27,7 +25,7 @@ export default function ForgotPassword() {
     return () => window.clearTimeout(t)
   }, [cooldown])
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     setResendSuccess('')
@@ -38,9 +36,10 @@ export default function ForgotPassword() {
       return
     }
 
-    const result = forgotPassword(email)
+    setResending(true)
+    const result = await forgotPassword(email)
+    setResending(false)
     if (result.ok) {
-      setResetUrl(result.demoResetUrl)
       setSent(true)
       setCooldown(30)
     } else {
@@ -48,18 +47,17 @@ export default function ForgotPassword() {
     }
   }
 
-  function handleResend() {
+  async function handleResend() {
     if (cooldown > 0 || resending) return
     setResending(true)
     setResendSuccess('')
     setResendError('')
 
-    const result = forgotPassword(email)
+    const result = await forgotPassword(email)
     setResending(false)
 
     if (result.ok) {
-      setResetUrl(result.demoResetUrl)
-      setResendSuccess('A new reset link is ready.')
+      setResendSuccess('A new reset link was sent.')
       setCooldown(30)
     } else {
       setResendError(result.error)
@@ -86,18 +84,12 @@ export default function ForgotPassword() {
           <div className="flex flex-col gap-2">
             <p className="font-label text-[11px] uppercase tracking-[0.14em] text-primary/80">Check your inbox</p>
             <h1 className="font-display text-[34px] leading-[40px] tracking-tight text-on-surface text-balance">
-              Reset link ready
+              Reset link sent
             </h1>
             <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
-              We created a password reset link for <span className="font-title text-on-surface">{email}</span>. Open it to choose a new password.
+              If an account exists for <span className="font-title text-on-surface">{email}</span>, a password reset link has been sent. Open it to choose a new password.
             </p>
           </div>
-
-          <DemoLinkBox
-            title="Reset link (demo)"
-            description="This demo simulates the email. Open the link below to reset your password."
-            url={resetUrl}
-          />
 
           {resendSuccess && <StatusAlert type="success">{resendSuccess}</StatusAlert>}
           {resendError && <StatusAlert type="error">{resendError}</StatusAlert>}
