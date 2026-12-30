@@ -77,6 +77,9 @@ export default function SignUpPage() {
     }
     resetOnboarding()
     setSubmitted(true);
+    if (result.emailSent === false) {
+      setResendError(result.emailError || 'Account created, but the verification email could not be sent. Please resend.');
+    }
     setCooldown(30);
   }
 

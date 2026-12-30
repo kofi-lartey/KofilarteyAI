@@ -56,6 +56,8 @@ export async function signup({ handle, email, password }) {
   return {
     ok: true,
     user: publicUser(result.user || {}),
+    emailSent: result.emailSent !== false,
+    emailError: result.emailError,
   };
 }
 
