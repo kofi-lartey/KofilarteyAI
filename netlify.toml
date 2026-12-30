@@ -1,5 +1,4 @@
 [build]
-  base = "frontend"
   command = "npm ci && npm run build"
   publish = "dist"
 
@@ -17,12 +16,3 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
-
-[context.production.environment]
-  # Set real values in Netlify UI (preferred). Example:
-  # VITE_AUTH_API_BASE = "https://api.example.com/api/v1/auth"
-  # VITE_CART_API_BASE = "https://api.example.com/api/v1/cart"
-
-[context.deploy-preview.environment]
-  # VITE_AUTH_API_BASE = "https://staging-api.example.com/api/v1/auth"
-  # VITE_CART_API_BASE = "https://staging-api.example.com/api/v1/cart"
