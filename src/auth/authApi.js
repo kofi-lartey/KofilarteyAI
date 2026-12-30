@@ -91,15 +91,13 @@ export function getCurrentUser() {
   });
 }
 
-export function verifyEmail(token, email) {
-  const body = { token };
-  if (email) body.email = email;
+export function verifyEmail({ email, code }) {
   return request("/verify-email", {
     method: "POST",
-    body,
+    body: { email: normalizeEmail(email), code: String(code).trim() },
   }).then((result) => {
-    if (!result.ok) return { ok: false, error: result.error || "Verification failed." };
-    return { ok: true, user: publicUser(result.user || {}) };
+    if (!result.ok) return { ok: false, error: result.error || "Verification failed.", code: result.code, fields: result.fields };
+    return { ok: true, user: publicUser(result.user || {}), alreadyVerified: Boolean(result.alreadyVerified) };
   });
 }
 

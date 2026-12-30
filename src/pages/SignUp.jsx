@@ -91,10 +91,10 @@ export default function SignUpPage() {
     const result = await resendVerification(email);
     setLoading(false);
     if (result.ok) {
-      setResendMessage('A new verification link was sent.');
+      setResendMessage('A new verification code was sent.');
       setCooldown(30);
     } else {
-      setResendError(result.error || 'Could not resend verification link.');
+      setResendError(result.error || 'Could not resend verification code.');
     }
   }
 
@@ -121,10 +121,10 @@ export default function SignUpPage() {
           <div className="flex flex-col gap-1.5">
             <p className="font-label text-[11px] uppercase tracking-[0.14em] text-primary/80">Check your email</p>
             <h1 className="font-display text-[30px] leading-[36px] tracking-tight text-on-surface text-balance">
-              Verify your email
+              Enter your verification code
             </h1>
             <p className="font-body text-[14px] leading-6 text-on-surface-variant text-pretty">
-              We sent a verification link to <span className="font-title text-on-surface">{email}</span>. Open it to activate <span className="font-title text-on-surface">kofilartey.com/{handle || 'yourname'}</span>.
+              We sent a 6-digit code to <span className="font-title text-on-surface">{email}</span>. Enter it to activate <span className="font-title text-on-surface">kofilartey.com/{handle || 'yourname'}</span>.
             </p>
           </div>
 
@@ -132,8 +132,12 @@ export default function SignUpPage() {
           {resendError ? <StatusAlert type="error">{resendError}</StatusAlert> : null}
 
           <div className="flex flex-col gap-3">
+            <PrimaryButton as={Link} to={`/verify-email?email=${encodeURIComponent(email)}`}>
+              Enter verification code
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+            </PrimaryButton>
             <SecondaryButton onClick={handleResend} disabled={loading || cooldown > 0} loading={loading}>
-              {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification link'}
+              {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend code'}
             </SecondaryButton>
             <button type="button" onClick={() => { setSubmitted(false); setResendMessage(''); setResendError(''); }} className="font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors text-center">
               Change email or handle
