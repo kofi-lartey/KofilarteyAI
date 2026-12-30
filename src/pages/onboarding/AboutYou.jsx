@@ -5,6 +5,7 @@ import { OnboardingHeader } from '../../components/onboarding/OnboardingHeader';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { OnboardingFooter } from '../../components/onboarding/OnboardingFooter';
 import { loadOnboarding, saveOnboarding } from '../../components/onboarding/onboardingStore';
+import { uploadImage } from '../../lib/uploadsApi';
 
 const NICHES = ['Tech & Product', 'Executive Leadership', 'Early Career & Grads', 'HR & People Ops', 'Finance & Consulting', 'Interview Prep'];
 
@@ -31,6 +32,8 @@ function NicheChip({ label, selected, onToggle }) {
 export default function AboutYou() {
   const navigate = useNavigate();
   const [data, setData] = useState(() => loadOnboarding());
+  const [photoError, setPhotoError] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const p = data.profile;
 
   const setProfile = (patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }));
@@ -81,12 +84,25 @@ export default function AboutYou() {
                     <span className="font-body text-[13px] leading-6 text-muted">Square JPG or PNG, at least 400×400px.</span>
                   </div>
                 </div>
-                <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 font-label text-[13px] font-semibold text-ink shadow-sm transition-all hover:-translate-y-px hover:border-violetBrand-200 hover:bg-violetBrand-50/40">
+                <label className={'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 font-label text-[13px] font-semibold text-ink shadow-sm transition-all ' + (uploadingPhoto ? 'opacity-60 pointer-events-none' : 'hover:-translate-y-px hover:border-violetBrand-200 hover:bg-violetBrand-50/40')}>
                   <Upload className="h-4 w-4" aria-hidden="true" />
-                  <span>Change photo</span>
-                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setProfile({ avatar: String(r.result) }); r.readAsDataURL(f); }} />
+                  <span>{uploadingPhoto ? 'Uploading…' : 'Change photo'}</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" disabled={uploadingPhoto} onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    if (!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type)) { setPhotoError('Use a JPG, PNG, WEBP, or GIF image.'); return; }
+                    if (f.size > 5 * 1024 * 1024) { setPhotoError('Profile photo must be 5 MB or smaller.'); return; }
+                    setPhotoError('');
+                    setUploadingPhoto(true);
+                    const r = await uploadImage(f);
+                    setUploadingPhoto(false);
+                    if (!r.ok) { setPhotoError(r.error || 'Photo upload failed.'); return; }
+                    setProfile({ avatar: r.url });
+                  }} />
                 </label>
               </div>
+              {photoError ? <p className="font-body text-[12px] text-red-600">{photoError}</p> : null}
             </section>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -211,3 +227,6 @@ export default function AboutYou() {
     </OnboardingLayout>
   );
 }
+
+
+

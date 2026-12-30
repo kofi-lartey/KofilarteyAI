@@ -1,16 +1,24 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Image as ImageIcon, Package, Plus, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, Check, Image as ImageIcon, Package, Plus, Trash2, Truck, UploadCloud } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { createProduct, getMyProduct, updateProduct } from '../../lib/productsApi';
+import { uploadImage, uploadProductFile } from '../../lib/uploadsApi';
+
+const MAX_IMAGE_MB = 5;
+const MAX_FILE_MB = 10;
+const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
+const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const FILE_EXT = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|txt|csv|mp4|mp3|mov|m4a)$/i;
 
 const DEFAULTS = {
-  'paid-download': { type:'paid-download', kind: 'Paid download', title: 'New digital product', price: '29', fileName: '', fileSize: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
-  'free-download': { type:'free-download', kind: 'Free download', title: 'New free download', price: '0', fileName: '', fileSize: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
-  'booking': { type:'booking', kind:'Booking', title:'1:1 Coaching Session', price:'60', description:'A focused session. Add what buyers should prepare.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active' },
-  'link': { type:'link', kind:'Link', title:'New link', price:'0', description:'Send visitors to an external link.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active' },
-  'physical': { type: 'physical', kind: 'Physical product', title: 'New physical product', price: '45', description: 'Describe your product, materials, sizing, and what makes it special.', fileName: '', fileSize: '', images: [], variants: [{ id: 'v1', name: 'Size', options: 'S, M, L, XL' }, { id: 'v2', name: 'Color', options: 'Black, Sand' }], stock: '25', deliveryFee: '4.99', requiresAddress: true, status: 'active' },
+  'paid-download': { type:'paid-download', kind: 'Paid download', title: 'New digital product', price: '29', fileName: '', fileSize: '', fileUrl: '', filePublicId: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
+  'free-download': { type:'free-download', kind: 'Free download', title: 'New free download', price: '0', fileName: '', fileSize: '', fileUrl: '', filePublicId: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
+  'booking': { type:'booking', kind:'Booking', title:'1:1 Coaching Session', price:'60', description:'A focused session. Add what buyers should prepare.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active', fileName:'', fileSize:'', fileUrl:'', filePublicId:'' },
+  'link': { type:'link', kind:'Link', title:'New link', price:'0', description:'Send visitors to an external link.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active', fileName:'', fileSize:'', fileUrl:'', filePublicId:'' },
+  'physical': { type: 'physical', kind: 'Physical product', title: 'New physical product', price: '45', description: 'Describe your product, materials, sizing, and what makes it special.', fileName: '', fileSize: '', fileUrl:'', filePublicId:'', images: [], variants: [{ id: 'v1', name: 'Size', options: 'S, M, L, XL' }, { id: 'v2', name: 'Color', options: 'Black, Sand' }], stock: '25', deliveryFee: '4.99', requiresAddress: true, status: 'active' },
 };
 
 function slugify(s='') {
@@ -36,6 +44,8 @@ export default function ProductForm() {
   const [confirmSave, setConfirmSave] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [error, setError] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
 
   useEffect(() => {
@@ -58,6 +68,8 @@ export default function ProductForm() {
           variants: Array.isArray(p.variants) ? p.variants : [],
           kind: p.type === 'physical' ? 'Physical product' : p.type === 'booking' ? 'Booking' : p.type === 'free-download' ? 'Free download' : p.type === 'link' ? 'Link' : 'Paid download',
           status: p.status || (p.isActive ? 'active' : 'draft'),
+          fileUrl: p.fileUrl || '',
+          filePublicId: p.filePublicId || '',
         });
       } else {
         setError(r.error || 'Product not found.');
@@ -73,28 +85,48 @@ export default function ProductForm() {
   const isDigital = form.type === 'paid-download' || form.type === 'free-download';
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
-  const onFilePick = (e) => {
+  const onFilePick = async (e) => {
     const f = e.target.files?.[0];
+    e.target.value = '';
     if (!f) return;
-    set({ fileName: f.name, fileSize: `${(f.size / (1024 * 1024)).toFixed(1)} MB` });
+    if (!FILE_EXT.test(f.name || '') && !f.type) { setError('Unsupported file type.'); return; }
+    if (f.size > MAX_FILE_BYTES) { setError(`File is too large. Maximum size is ${MAX_FILE_MB} MB.`); return; }
+    setError('');
+    setUploadingFile(true);
+    const r = await uploadProductFile(f);
+    setUploadingFile(false);
+    if (!r.ok) { setError(r.error || 'File upload failed.'); return; }
+    set({ fileName: r.fileName || r.originalName || f.name, fileSize: r.fileSize || `${(f.size / (1024 * 1024)).toFixed(1)} MB`, fileUrl: r.url || '', filePublicId: r.publicId || '' });
   };
 
   const onImagePick = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 8);
-    if (!files.length) return;
-    const reads = await Promise.all(files.map((file) => new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve({ id: `img-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name: file.name, url: String(r.result) });
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(file);
-    })));
-    const next = [...(form.images || []), ...reads.filter(Boolean)].slice(0, 8);
-    set({ images: next });
-    if (!form.images?.length && next.length) setPreviewIndex(0);
     e.target.value = '';
+    if (!files.length) return;
+    const remaining = Math.max(0, 8 - (form.images || []).length);
+    const selected = files.slice(0, remaining);
+    if (!selected.length) { setError('You can upload up to 8 images.'); return; }
+    for (const file of selected) {
+      if (!IMAGE_TYPES.has(file.type)) { setError('Images must be JPG, PNG, WEBP, or GIF.'); return; }
+      if (file.size > MAX_IMAGE_BYTES) { setError(`Each image must be ${MAX_IMAGE_MB} MB or smaller.`); return; }
+    }
+    setError('');
+    setUploadingImage(true);
+    const uploaded = [];
+    for (const file of selected) {
+      const r = await uploadImage(file);
+      if (!r.ok) { setError(r.error || 'Image upload failed.'); setUploadingImage(false); return; }
+      uploaded.push({ id: r.publicId || `img-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name: file.name, url: r.url, publicId: r.publicId || '' });
+    }
+    setUploadingImage(false);
+    setForm((cur) => {
+      const next = [...(cur.images || []), ...uploaded].slice(0, 8);
+      return { ...cur, images: next };
+    });
+    if (!(form.images || []).length && uploaded.length) setPreviewIndex(0);
   };
 
-  const removeImage = (id) => set({ images: (form.images || []).filter((img) => img.id !== id) });
+  const removeImage = (id) => set({ images: (form.images || []).filter((img) => img.id !== id && img.publicId !== id) });
   const updateVariant = (id, patch) => set({ variants: (form.variants || []).map((v) => v.id === id ? { ...v, ...patch } : v) });
   const addVariant = () => set({ variants: [...(form.variants || []), { id: `v-${Date.now()}`, name: 'Option', options: '' }] });
   const removeVariant = (id) => set({ variants: (form.variants || []).filter((v) => v.id !== id) });
@@ -102,6 +134,7 @@ export default function ProductForm() {
 
   const doSave = async () => {
     setError('');
+    if (uploadingImage || uploadingFile) { setError('Please wait for uploads to finish.'); setConfirmSave(false); return; }
     const payload = {
       title: form.title || 'Untitled product',
       slug: form.slug || slugify(form.title),
@@ -119,6 +152,8 @@ export default function ProductForm() {
       variants: form.variants || [],
       fileName: form.fileName || '',
       fileSize: form.fileSize || '',
+      fileUrl: form.fileUrl || '',
+      filePublicId: form.filePublicId || '',
       status: form.status || 'active',
       isActive: (form.status || 'active') === 'active',
     };
@@ -145,7 +180,7 @@ export default function ProductForm() {
           <div className="flex items-center gap-gutter-sm shrink-0">
             {savedMsg ? <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm"><Check className="h-3.5 w-3.5" aria-hidden="true" />{savedMsg}</span> : null}
             <button type="button" onClick={goBack} className="inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-label-lg hover:bg-surface-container-low">Cancel</button>
-            <button type="button" onClick={() => setConfirmSave(true)} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container">Save</button>
+            <button type="button" onClick={() => setConfirmSave(true)} disabled={uploadingImage || uploadingFile} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container disabled:opacity-60">{uploadingImage || uploadingFile ? 'Uploading…' : 'Save'}</button>
           </div>
         </header>
 
@@ -156,14 +191,14 @@ export default function ProductForm() {
             {isDigital ? (
               <section className="flex flex-col gap-gutter-sm">
                 <span className="font-label text-label-md text-on-surface">Digital file</span>
-                <label className="rounded-md border-2 border-dashed border-outline-variant bg-surface-container-low p-gutter-xl flex flex-col items-center text-center gap-gutter-sm cursor-pointer">
-                  <input type="file" className="hidden" onChange={onFilePick} />
-                  <span className="w-12 h-12 rounded-full bg-primary-tint text-on-primary-tint inline-flex items-center justify-center"><ImageIcon className="h-6 w-6" aria-hidden="true" /></span>
+                <label className={`rounded-md border-2 border-dashed border-outline-variant bg-surface-container-low p-gutter-xl flex flex-col items-center text-center gap-gutter-sm ${uploadingFile ? 'opacity-70 pointer-events-none' : 'cursor-pointer'}`}>
+                  <input type="file" className="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt,.csv,.mp4,.mp3,.mov,.m4a" onChange={onFilePick} disabled={uploadingFile} />
+                  <span className="w-12 h-12 rounded-full bg-primary-tint text-on-primary-tint inline-flex items-center justify-center"><UploadCloud className="h-6 w-6" aria-hidden="true" /></span>
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-title text-title-md text-on-surface">Drop your file here</span>
-                    <span className="font-body text-body-sm text-on-surface-variant">PDF, DOCX, ZIP, or media up to 250 MB</span>
+                    <span className="font-title text-title-md text-on-surface">{uploadingFile ? 'Uploading file…' : 'Drop your file here'}</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">PDF, DOCX, ZIP, or media up to {MAX_FILE_MB} MB</span>
                   </div>
-                  <span className="mt-1 rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-2 font-label text-label-md text-on-surface hover:bg-surface-container">Browse files</span>
+                  <span className="mt-1 rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-2 font-label text-label-md text-on-surface hover:bg-surface-container">{uploadingFile ? 'Uploading…' : 'Browse files'}</span>
                 </label>
                 {form.fileName ? (
                   <div className="rounded bg-surface-container-low border border-outline-variant/60 px-gutter-md py-2.5 flex items-center justify-between gap-gutter-md">
@@ -171,7 +206,7 @@ export default function ProductForm() {
                       <span className="font-label text-label-md text-on-surface truncate">{form.fileName}</span>
                       <span className="font-body text-body-sm text-on-surface-variant tabular-nums shrink-0">{form.fileSize}</span>
                     </div>
-                    <button type="button" aria-label="Remove file" onClick={() => set({ fileName: '', fileSize: '' })} className="text-on-surface-variant hover:text-error"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label="Remove file" onClick={() => set({ fileName: '', fileSize: '', fileUrl: '', filePublicId: '' })} className="text-on-surface-variant hover:text-error"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                   </div>
                 ) : null}
               </section>
@@ -181,7 +216,7 @@ export default function ProductForm() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <span className="font-label text-label-md text-on-surface">Product images</span>
-                  <p className="font-body text-label-sm text-on-surface-variant mt-0.5">Add multiple images and preview how they will appear.</p>
+                  <p className="font-body text-label-sm text-on-surface-variant mt-0.5">Add multiple images (JPG, PNG, WEBP, GIF). Max {MAX_IMAGE_MB} MB each.</p>
                 </div>
                 <span className="font-body text-label-sm text-on-surface-variant">{(form.images || []).length}/8</span>
               </div>
@@ -197,6 +232,7 @@ export default function ProductForm() {
                         <p className="font-body text-body-sm">Add photos to show a product preview.</p>
                       </div>
                     )}
+                    {uploadingImage ? <div className="absolute inset-0 bg-surface/60 flex items-center justify-center"><span className="rounded-full bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface shadow-sm">Uploading image…</span></div> : null}
                     {(form.images || []).length > 1 ? (
                       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1.5 backdrop-blur-sm">
                         {(form.images || []).map((img, i) => (
@@ -211,13 +247,13 @@ export default function ProductForm() {
                     {(form.images || []).map((img, i) => (
                       <div key={img.id || i} className={`relative aspect-square rounded-xl border overflow-hidden bg-surface-container-low ${i === Math.min(previewIndex, (form.images || []).length - 1) ? 'border-primary ring-2 ring-primary/20' : 'border-outline-variant'}`}>
                         <button type="button" onClick={() => setPreviewIndex(i)} className="block w-full h-full" aria-label={`Select image ${i + 1}`}><img src={img.url} alt={img.name || ''} className="w-full h-full object-cover" /></button>
-                        <button type="button" onClick={() => { removeImage(img.id); setPreviewIndex((p) => Math.max(0, p - (i <= p ? 1 : 0))); }} aria-label="Remove image" className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-surface-container-lowest/95 border border-outline-variant text-on-surface-variant hover:text-error inline-flex items-center justify-center shadow-sm"><Trash2 className="h-3 w-3" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => { removeImage(img.id || img.publicId); setPreviewIndex((p) => Math.max(0, p - (i <= p ? 1 : 0))); }} aria-label="Remove image" className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-surface-container-lowest/95 border border-outline-variant text-on-surface-variant hover:text-error inline-flex items-center justify-center shadow-sm"><Trash2 className="h-3 w-3" aria-hidden="true" /></button>
                       </div>
                     ))}
-                    <label className="aspect-square rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-surface-container-low transition-colors">
-                      <input type="file" accept="image/*" multiple className="hidden" onChange={onImagePick} />
+                    <label className={`aspect-square rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 flex flex-col items-center justify-center gap-2 transition-colors ${uploadingImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-surface-container-low'}`}>
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="hidden" onChange={onImagePick} disabled={uploadingImage} />
                       <ImageIcon className="h-5 w-5 text-on-surface-variant" aria-hidden="true" />
-                      <span className="font-label text-label-sm text-on-surface-variant">Add photos</span>
+                      <span className="font-label text-label-sm text-on-surface-variant">{uploadingImage ? 'Uploading…' : 'Add photos'}</span>
                     </label>
                   </div>
                   <p className="mt-3 font-body text-label-sm text-on-surface-variant">First image is used as the cover on your public store.</p>
