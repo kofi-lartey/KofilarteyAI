@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, CircleX, Globe, Mail } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleX, Globe, KeyRound, Mail } from 'lucide-react';
 import { resetOnboarding } from '../components/onboarding/onboardingStore'
 import { useAuth } from '../auth/AuthContext';
 import AuthLayout from '../components/auth/AuthLayout';
@@ -39,14 +39,17 @@ function passwordStrength(password) {
 }
 
 export default function SignUpPage() {
-  const { signup, resendVerification } = useAuth();
+  const { signup, resendVerification, verifyEmail } = useAuth();
   const [handle, setHandle] = useState('kofi');
   const [email, setEmail] = useState('kofi@larteycoaching.com');
   const [password, setPassword] = useState('coaching2026');
+  const [code, setCode] = useState('');
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [formError, setFormError] = useState('');
+  const [codeError, setCodeError] = useState('');
   const [resendMessage, setResendMessage] = useState('');
   const [resendError, setResendError] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -98,6 +101,25 @@ export default function SignUpPage() {
     }
   }
 
+  async function handleVerifyCode(e) {
+    e.preventDefault();
+    setCodeError('');
+    setResendMessage('');
+    const trimmed = code.trim();
+    if (!/^\d{6}$/.test(trimmed)) {
+      setCodeError('Enter the 6-digit code from your email.');
+      return;
+    }
+    setVerifying(true);
+    const result = await verifyEmail({ email, code: trimmed });
+    setVerifying(false);
+    if (result.ok) {
+      window.location.assign('/login?verified=1');
+      return;
+    }
+    setCodeError(result.error || 'Verification failed. Please try again.');
+  }
+
   if (submitted) {
     return (
       <AuthLayout
@@ -132,14 +154,27 @@ export default function SignUpPage() {
           {resendError ? <StatusAlert type="error">{resendError}</StatusAlert> : null}
 
           <div className="flex flex-col gap-3">
-            <PrimaryButton as={Link} to={`/verify-email?email=${encodeURIComponent(email)}`}>
-              Enter verification code
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-            </PrimaryButton>
-            <SecondaryButton onClick={handleResend} disabled={loading || cooldown > 0} loading={loading}>
+            <form className="flex flex-col gap-3" onSubmit={handleVerifyCode} noValidate>
+              <TextInput
+                id="signup-code"
+                label="Verification code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(v) => { setCode(v.replace(/\D/g, '').slice(0, 6)); if (codeError) setCodeError(''); }}
+                placeholder="Enter 6-digit code"
+                error={codeError}
+                leading={<KeyRound className="h-4 w-4" aria-hidden="true" />}
+              />
+              <PrimaryButton loading={verifying} disabled={loading}>
+                {verifying ? 'Verifying...' : 'Verify email'}
+              </PrimaryButton>
+            </form>
+            <SecondaryButton onClick={handleResend} disabled={loading || verifying || cooldown > 0} loading={loading && !verifying}>
               {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend code'}
             </SecondaryButton>
-            <button type="button" onClick={() => { setSubmitted(false); setResendMessage(''); setResendError(''); }} className="font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors text-center">
+            <button type="button" onClick={() => { setSubmitted(false); setResendMessage(''); setResendError(''); setCodeError(''); setCode(''); }} className="font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors text-center">
               Change email or handle
             </button>
           </div>
