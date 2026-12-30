@@ -46,7 +46,7 @@ export async function signup({ handle, email, password }) {
 
   const result = await request("/signup", {
     method: "POST",
-    body: JSON.stringify({ email: normalizedEmail, handle: normalizedHandle, password }),
+    body: { email: normalizedEmail, handle: normalizedHandle, password },
   });
 
   if (!result.ok) {
@@ -64,7 +64,7 @@ export async function login({ email, password }) {
 
   const result = await request("/login", {
     method: "POST",
-    body: JSON.stringify({ email: normalizedEmail, password }),
+    body: { email: normalizedEmail, password },
   });
 
   if (!result.ok) {
@@ -92,7 +92,7 @@ export function getCurrentUser() {
 export function verifyEmail(token) {
   return request("/verify-email", {
     method: "POST",
-    body: JSON.stringify({ token }),
+    body: { token },
   }).then((result) => {
     if (!result.ok) return { ok: false, error: result.error || "Verification failed." };
     return { ok: true, user: publicUser(result.user || {}) };
@@ -103,7 +103,7 @@ export function resendVerification(email) {
   const normalizedEmail = normalizeEmail(email);
   return request("/resend-verification", {
     method: "POST",
-    body: JSON.stringify({ email: normalizedEmail }),
+    body: { email: normalizedEmail },
   }).then((result) => {
     if (!result.ok) return { ok: false, error: result.error || "Resend failed." };
     return { ok: true };
@@ -114,7 +114,7 @@ export function forgotPassword(email) {
   const normalizedEmail = normalizeEmail(email);
   return request("/forgot-password", {
     method: "POST",
-    body: JSON.stringify({ email: normalizedEmail }),
+    body: { email: normalizedEmail },
   }).then((result) => {
     if (!result.ok) return { ok: false, error: result.error || "Password reset request failed." };
     return { ok: true };
@@ -131,7 +131,7 @@ export function validateResetToken(token) {
 export async function resetPassword({ token, password }) {
   const result = await request("/reset-password", {
     method: "POST",
-    body: JSON.stringify({ token, password }),
+    body: { token, password },
   });
 
   if (!result.ok) {
