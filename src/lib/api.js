@@ -4,12 +4,34 @@ const RAW_API_URL =
   "";
 
 const DEFAULT_API_URL = "http://localhost:7564/api/v1";
+const TOKEN_KEY = "kl_auth_token";
 
 function trimSlash(value) {
   return String(value || "").replace(/\/+$/, "");
 }
 
 export const API_URL = trimSlash(RAW_API_URL || DEFAULT_API_URL);
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthToken() {
+  setAuthToken("");
+}
 
 export function resolveApiUrl(path = "") {
   if (/^https?:\/\//i.test(path)) return path;
@@ -25,11 +47,13 @@ export async function apiRequest(path, options = {}) {
     ...rest
   } = options;
 
+  const token = getAuthToken();
   const res = await fetch(resolveApiUrl(path), {
     method,
     credentials: "include",
     headers: {
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(headers || {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -46,6 +70,7 @@ export async function apiRequest(path, options = {}) {
   if (!res.ok) {
     const err = payload.error || {};
     if (res.status === 401 && err.code === "UNAUTHENTICATED") {
+      clearAuthToken();
       try { window.dispatchEvent(new CustomEvent("kl:auth-expired")); } catch {}
     }
     return {

@@ -1,4 +1,4 @@
-﻿import { apiRequest } from "../lib/api";
+﻿import { apiRequest, clearAuthToken, setAuthToken } from "../lib/api";
 
 const AUTH_BASE = "/auth";
 
@@ -54,6 +54,8 @@ export async function signup({ handle, email, password }) {
     return { ok: false, error: result.error || "Signup failed.", code: result.code };
   }
 
+  if (result.token) setAuthToken(result.token);
+
   return {
     ok: true,
     user: publicUser(result.user || {}),
@@ -78,11 +80,17 @@ export async function login({ email, password }) {
     return error;
   }
 
+  if (result.token) setAuthToken(result.token);
+
   return { ok: true, user: publicUser(result.user || {}) };
 }
 
 export function logout() {
-  return request("/logout", { method: "POST" }).then(() => undefined);
+  return request("/logout", { method: "POST" }).then(() => {
+    clearAuthToken();
+  }).catch(() => {
+    clearAuthToken();
+  });
 }
 
 export function getCurrentUser() {
@@ -98,6 +106,7 @@ export function verifyEmail({ email, code }) {
     body: { email: normalizeEmail(email), code: String(code).trim() },
   }).then((result) => {
     if (!result.ok) return { ok: false, error: result.error || "Verification failed.", code: result.code, fields: result.fields };
+    if (result.token) setAuthToken(result.token);
     return { ok: true, user: publicUser(result.user || {}), alreadyVerified: Boolean(result.alreadyVerified) };
   });
 }
@@ -141,5 +150,6 @@ export async function resetPassword({ token, password }) {
     return { ok: false, error: result.error || "Password reset failed." };
   }
 
+  clearAuthToken();
   return { ok: true };
 }
