@@ -111,16 +111,16 @@ export default function SignUpPage() {
           </p>
         }
       >
-        <div className="flex flex-col gap-6 auth-enter">
-          <div className="w-14 h-14 rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center ring-8 ring-primary/[0.05]">
+        <div className="flex flex-col gap-5 auth-enter">
+          <div className="w-12 h-12 rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center ring-8 ring-primary/[0.05]">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <p className="font-label text-[11px] uppercase tracking-[0.14em] text-primary/80">Check your email</p>
-            <h1 className="font-display text-[34px] leading-[40px] tracking-tight text-on-surface text-balance">
+            <h1 className="font-display text-[30px] leading-[36px] tracking-tight text-on-surface text-balance">
               Verify your email
             </h1>
-            <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
+            <p className="font-body text-[14px] leading-6 text-on-surface-variant text-pretty">
               We sent a verification link to <span className="font-title text-on-surface">{email}</span>. Open it to activate <span className="font-title text-on-surface">kofilartey.com/{handle || 'yourname'}</span>.
             </p>
           </div>
@@ -147,8 +147,7 @@ export default function SignUpPage() {
       title="Your expertise, beautifully packaged."
       subtitle="Claim your link, add products or bookings, and let clients buy without friction."
       previewHandle={handle}
-      maxWidth="max-w-[560px]"
-      cardClassName="p-6 sm:p-7"
+      maxWidth="max-w-[540px]"
       headerAction={
         <p className="font-body text-[13px] text-on-surface-variant">
           Already have a store?{' '}
@@ -158,20 +157,20 @@ export default function SignUpPage() {
         </p>
       }
     >
-      <div className="flex flex-col gap-1.5 auth-enter">
+      <div className="flex flex-col gap-1 auth-enter">
         <p className="font-label text-[11px] uppercase tracking-[0.14em] text-primary/80">Create account</p>
-        <h1 className="font-display text-[30px] leading-[36px] sm:text-[36px] sm:leading-[42px] tracking-tight text-on-surface text-balance">
+        <h1 className="font-display text-[28px] leading-[34px] sm:text-[32px] sm:leading-[38px] tracking-tight text-on-surface text-balance">
           Create your coaching store
         </h1>
-        <p className="font-body text-[14px] leading-6 text-on-surface-variant text-pretty">
+        <p className="font-body text-[13px] leading-5 text-on-surface-variant text-pretty">
           Claim your link and launch in minutes.
         </p>
       </div>
 
-      <div className="flex flex-col gap-4 auth-enter-delay-1">
+      <div className="flex flex-col gap-3 auth-enter-delay-1">
         <button
           type="button"
-          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-outline-variant/80 bg-white/70 px-5 py-3 font-label text-[14px] text-on-surface shadow-[0_1px_2px_rgba(30,27,46,0.04)] backdrop-blur-sm transition-all duration-200 ease-out hover:bg-surface-container-low hover:border-primary/20 hover:-translate-y-px active:translate-y-0 active:scale-[0.985]"
+          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-outline-variant/80 bg-white/70 px-5 py-2.5 font-label text-[14px] text-on-surface shadow-[0_1px_2px_rgba(30,27,46,0.04)] backdrop-blur-sm transition-all duration-200 ease-out hover:bg-surface-container-low hover:border-primary/20 hover:-translate-y-px active:translate-y-0 active:scale-[0.985]"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC5E" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
           <span>Continue with Google</span>
@@ -183,11 +182,11 @@ export default function SignUpPage() {
           <div className="h-px flex-1 bg-outline-variant/60" />
         </div>
 
-        <form className="flex flex-col gap-3.5" onSubmit={onSubmit} noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <form className="flex flex-col gap-3" onSubmit={onSubmit} noValidate>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="store-handle" className="font-label text-[13px] text-on-surface">Store link</label>
-              <div className={`flex items-center rounded-2xl border bg-white/70 px-4 py-3 shadow-[0_1px_2px_rgba(30,27,46,0.03)] backdrop-blur-sm transition-all duration-200 focus-within:ring-4 ${handleStatus.state === 'available' ? 'border-green-300 focus-within:border-green-500 focus-within:ring-green-500/10' : handleStatus.state === 'taken' || handleStatus.state === 'invalid' ? 'border-error/40 focus-within:border-error focus-within:ring-error/10' : 'border-outline-variant/80 hover:border-primary/25 focus-within:border-primary focus-within:ring-primary/10'}`}>
+              <div className={`flex items-center rounded-2xl border bg-white/70 px-4 py-2.5 shadow-[0_1px_2px_rgba(30,27,46,0.03)] backdrop-blur-sm transition-all duration-200 focus-within:ring-4 ${handleStatus.state === 'available' ? 'border-green-300 focus-within:border-green-500 focus-within:ring-green-500/10' : handleStatus.state === 'taken' || handleStatus.state === 'invalid' ? 'border-error/40 focus-within:border-error focus-within:ring-error/10' : 'border-outline-variant/80 hover:border-primary/25 focus-within:border-primary focus-within:ring-primary/10'}`}>
                 <span className="inline-flex items-center gap-2 pr-1 text-on-surface-variant/70 shrink-0">
                   <Globe className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -223,7 +222,7 @@ export default function SignUpPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <PasswordInput
               id="password"
               label="Password"
@@ -245,11 +244,11 @@ export default function SignUpPage() {
 
           {formError ? <StatusAlert type="error">{formError}</StatusAlert> : null}
 
-          <div className="pt-1 flex flex-col gap-3">
+          <div className="pt-0.5 flex flex-col gap-2">
             <PrimaryButton loading={loading}>
               {loading ? 'Creating your store...' : <>Create my store <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" /></>}
             </PrimaryButton>
-            <p className="font-body text-[11px] leading-5 text-on-surface-variant text-center text-pretty">
+            <p className="font-body text-[11px] leading-4 text-on-surface-variant text-center text-pretty">
               By creating an account, you agree to our <span className="text-on-surface underline decoration-outline-variant underline-offset-2">Terms</span> and <span className="text-on-surface underline decoration-outline-variant underline-offset-2">Privacy Policy</span>.
             </p>
           </div>

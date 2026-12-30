@@ -61,14 +61,14 @@ export default function AuthLayout({
   cardClassName = '',
 }) {
   return (
-    <div className="min-h-screen auth-mesh font-body text-on-surface antialiased selection:bg-primary-tint selection:text-on-primary-tint">
-      <div className="relative grid min-h-screen grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden auth-mesh font-body text-on-surface antialiased selection:bg-primary-tint selection:text-on-primary-tint">
+      <div className="relative grid min-h-screen lg:h-full grid-cols-1 lg:grid-cols-12">
         <div className="pointer-events-none absolute inset-0 overflow-hidden lg:col-span-7" aria-hidden="true">
           <div className="auth-orb auth-float-slow -top-16 -left-10 h-64 w-64 bg-primary/10 blur-3xl" />
           <div className="auth-orb auth-float top-24 right-10 h-40 w-40 bg-[#FDECEF] blur-3xl" />
         </div>
 
-        <div className="relative flex min-h-0 flex-col overflow-y-auto px-5 py-5 sm:px-8 lg:col-span-7 lg:px-12 xl:px-16">
+        <div className="relative flex min-h-0 flex-col px-5 py-4 sm:px-8 lg:col-span-7 lg:h-full lg:px-10 xl:px-14">
           <header className="flex shrink-0 items-center justify-between gap-4 auth-enter">
             <Link to="/" className="inline-flex items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" aria-label="kofiLartey home">
               <img src="/kofilartey-logo.png" alt="kofiLartey" className="h-8 w-auto sm:h-9" draggable="false" />
@@ -76,39 +76,39 @@ export default function AuthLayout({
             <div className="text-right">{headerAction}</div>
           </header>
 
-          <main className={`mx-auto flex w-full ${maxWidth} min-h-0 flex-1 flex-col justify-between py-4 lg:py-5`}>
-            <div className={`auth-glass rounded-[28px] p-5 sm:p-6 auth-enter-delay-1 ${cardClassName}`}>
-              <div className="flex flex-col gap-4">
+          <main className={`mx-auto flex w-full ${maxWidth} min-h-0 flex-1 flex-col justify-center py-3`}>
+            <div className={`auth-glass rounded-[24px] p-5 sm:p-6 auth-enter-delay-1 ${cardClassName}`}>
+              <div className="flex flex-col gap-3.5">
                 {children}
               </div>
             </div>
-            <p className="mt-3 text-center font-body text-label-sm text-on-surface-variant/80 auth-enter-delay-3">{footer}</p>
+            <p className="mt-2 shrink-0 text-center font-body text-[11px] text-on-surface-variant/80 auth-enter-delay-3">{footer}</p>
           </main>
         </div>
 
-        <aside className="relative hidden min-h-0 flex-col justify-center gap-6 overflow-y-auto auth-panel-mesh px-6 py-6 text-on-primary lg:col-span-5 lg:flex xl:px-8 xl:py-8">
+        <aside className="relative hidden min-h-0 flex-col justify-center gap-5 overflow-hidden auth-panel-mesh px-6 py-6 text-on-primary lg:col-span-5 lg:flex lg:h-full xl:px-8 xl:py-6">
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <div className="auth-orb auth-float -top-10 right-0 h-72 w-72 bg-white/10 blur-3xl" />
-            <div className="auth-orb auth-float-slow bottom-24 -left-10 h-56 w-56 bg-[#DDD6FE]/20 blur-3xl" />
+            <div className="auth-orb auth-float -top-10 right-0 h-56 w-56 bg-white/10 blur-3xl" />
+            <div className="auth-orb auth-float-slow bottom-10 -left-10 h-40 w-40 bg-[#DDD6FE]/20 blur-3xl" />
             <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '28px 28px' }} />
           </div>
 
-          <div className="relative flex flex-col gap-4 auth-enter-delay-1">
+          <div className="relative flex flex-col gap-3 auth-enter-delay-1">
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/12 border border-white/15 px-3.5 py-1.5 font-label text-label-sm text-white/95 backdrop-blur-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-[#C4B5FD]" aria-hidden="true" />
               {eyebrow}
             </span>
-            <h2 className="font-display text-[38px] leading-[44px] xl:text-[46px] xl:leading-[52px] tracking-tight text-white text-balance">
+            <h2 className="font-display text-[34px] leading-[40px] xl:text-[42px] xl:leading-[48px] tracking-tight text-white text-balance">
               {title}
             </h2>
-            <p className="font-body text-[15px] leading-7 text-white/78 max-w-md text-pretty">
+            <p className="font-body text-[14px] leading-6 text-white/78 max-w-md text-pretty">
               {subtitle}
             </p>
           </div>
 
-          <div className="relative auth-enter-delay-2 flex flex-col gap-4">
+          <div className="relative auth-enter-delay-2 flex flex-col gap-3">
             <PreviewCard handle={previewHandle} />
-            <div className="flex items-start gap-3 rounded-2xl bg-white/[0.08] border border-white/10 px-4 py-3.5 backdrop-blur-sm">
+            <div className="flex items-start gap-3 rounded-2xl bg-white/[0.08] border border-white/10 px-4 py-3 backdrop-blur-sm">
               <div className="flex -space-x-2 shrink-0 pt-0.5" aria-hidden="true">
                 {['A', 'D', 'S'].map((l, i) => (
                   <span key={l} className={`w-7 h-7 rounded-full border-2 border-[#5B21B6]/50 inline-flex items-center justify-center font-label text-[9px] ${i === 1 ? 'bg-white/25 text-white' : 'bg-[#DDD6FE] text-primary'}`}>{l}</span>

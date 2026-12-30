@@ -68,17 +68,17 @@ export default function Login() {
         </p>
       }
     >
-      <div className="flex flex-col gap-2 auth-enter">
+      <div className="flex flex-col gap-1.5 auth-enter">
         <p className="font-label text-[11px] uppercase tracking-[0.14em] text-primary/80">Sign in</p>
-        <h1 className="font-display text-[34px] leading-[40px] sm:text-[40px] sm:leading-[46px] tracking-tight text-on-surface text-balance">
+        <h1 className="font-display text-[32px] leading-[38px] sm:text-[36px] sm:leading-[42px] tracking-tight text-on-surface text-balance">
           Welcome back
         </h1>
-        <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
+        <p className="font-body text-[14px] leading-6 text-on-surface-variant text-pretty">
           Use your email and password to access your creator dashboard.
         </p>
       </div>
 
-      <form className="flex flex-col gap-5 auth-enter-delay-1" onSubmit={handleSubmit} noValidate>
+      <form className="flex flex-col gap-4 auth-enter-delay-1" onSubmit={handleSubmit} noValidate>
         <TextInput
           id="email"
           label="Email address"
@@ -125,7 +125,7 @@ export default function Login() {
           </StatusAlert>
         )}
 
-        <div className="pt-1 flex flex-col gap-4">
+        <div className="pt-0.5 flex flex-col gap-3">
           <PrimaryButton loading={loading}>
             {loading ? 'Signing in...' : <>Sign in <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" /></>}
           </PrimaryButton>

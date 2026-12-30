@@ -18,7 +18,7 @@ export default function PasswordInput({
   const describedBy = [error ? `${id}-error` : null, hint && !error ? `${id}-hint` : null].filter(Boolean).join(' ')
 
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="font-label text-[13px] text-on-surface">
           {label}
@@ -34,7 +34,7 @@ export default function PasswordInput({
           placeholder={placeholder}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`w-full rounded-2xl border bg-white/70 px-4 py-3.5 pr-12 font-body text-[15px] text-on-surface placeholder:text-on-surface-variant/45 shadow-[0_1px_2px_rgba(30,27,46,0.03)] backdrop-blur-sm transition-all duration-200 ease-out focus:outline-none focus:ring-4 ${
+          className={`w-full rounded-2xl border bg-white/70 px-4 py-3 pr-12 font-body text-[15px] text-on-surface placeholder:text-on-surface-variant/45 shadow-[0_1px_2px_rgba(30,27,46,0.03)] backdrop-blur-sm transition-all duration-200 ease-out focus:outline-none focus:ring-4 ${
             error
               ? 'border-error/40 focus:border-error focus:ring-error/10'
               : 'border-outline-variant/80 hover:border-primary/25 focus:border-primary focus:ring-primary/10'
