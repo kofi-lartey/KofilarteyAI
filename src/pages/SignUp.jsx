@@ -40,9 +40,9 @@ function passwordStrength(password) {
 
 export default function SignUpPage() {
   const { signup, resendVerification, verifyEmail } = useAuth();
-  const [handle, setHandle] = useState('kofi');
-  const [email, setEmail] = useState('kofi@larteycoaching.com');
-  const [password, setPassword] = useState('coaching2026');
+  const [handle, setHandle] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);

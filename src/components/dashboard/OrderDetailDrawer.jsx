@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, FileText, Send, X } from 'lucide-react';
+﻿import { AlertTriangle, CheckCircle2, FileText, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatMoney, isPayoutReady, payoutStatusMeta } from '../../settings/billingStore';
 import ConfirmModal from '../ui/ConfirmModal';
@@ -40,8 +40,8 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                 </div>
                 <span className="font-body text-body-sm text-on-surface-variant">{order.email}</span>
                 <div className="pt-2 mt-1 border-t border-outline-variant/50 flex items-center justify-between gap-2 font-body text-body-sm text-on-surface-variant">
-                  <span>Payment: Visa •••• 4242 ({provider})</span>
-                  <span>Marketing: Opted out</span>
+                  <span>Payment: recorded</span>
+                  <span>Source: {order.storeHandle || 'Store'}</span>
                 </div>
               </div>
             </div>
@@ -53,7 +53,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <span className="w-11 h-11 rounded bg-primary-tint text-on-primary-tint inline-flex items-center justify-center shrink-0"><FileText className="h-5 w-5" aria-hidden="true" /></span>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="font-title text-title-md text-on-surface">{order.product}</span>
-                    <span className="font-body text-body-sm text-on-surface-variant">Paid download · PDF &amp; DOCX · 2 of 5 downloads used</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">Paid download Â· PDF &amp; DOCX Â· 2 of 5 downloads used</span>
                   </div>
                 </div>
                 <div className="pt-gutter-sm border-t border-outline-variant/60 flex flex-col gap-1.5 font-body text-body-sm tabular-nums">
@@ -68,7 +68,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
             <div className="flex flex-col gap-gutter-sm">
               <h3 className="font-label text-label-md text-on-surface-variant uppercase tracking-wide">Order status</h3>
               <div className="rounded-md bg-surface-container-low border border-outline-variant/60 p-gutter-md flex flex-col gap-3">
-                <p className="font-body text-body-sm text-on-surface-variant">Update fulfillment for this order (demo/local state).</p>
+                <p className="font-body text-body-sm text-on-surface-variant">Update fulfillment status for this order.</p>
                 <div className="flex flex-wrap gap-2">
                   {['paid','processing','shipped','delivered','refunded'].map((st) => (
                     <button key={st} type="button" onClick={() => st === 'refunded' ? setConfirm({ type: 'refund' }) : onUpdateStatus?.(order, st)} className={`rounded-full px-3 py-1.5 font-label text-label-sm border transition-colors ${order.status === st ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest border-outline-variant text-on-surface hover:bg-surface-container-low'}`}>
@@ -100,7 +100,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <h3 className="font-title text-title-md text-on-surface">{payoutReady ? `Refund ${formatMoney(amount, currency)} to ${order.name}?` : 'Payout setup required for refunds'}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {payoutReady
-                      ? `This returns ${formatMoney(amount, currency)} to Visa •••• 4242 via ${provider} and immediately revokes file download access. This cannot be undone.`
+                      ? `This returns ${formatMoney(amount, currency)} to Visa â€¢â€¢â€¢â€¢ 4242 via ${provider} and immediately revokes file download access. This cannot be undone.`
                       : `Connect and verify a payout account in Settings > Billing before issuing refunds through ${provider}. You can still review the order details now.`}
                   </p>
                 </div>
@@ -118,7 +118,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
       <ConfirmModal
         open={confirm?.type === 'resend'}
         title="Resend download link?"
-        message={`Send a fresh download link to ${order.email}. This will be logged in the order timeline (demo).`}
+        message={`Send a fresh download link to ${order.email}. This sends a fresh download link to the customer.`}
         confirmLabel="Resend link"
         onClose={() => setConfirm(null)}
         onConfirm={() => { onResend(order); setConfirm(null); }}
@@ -126,7 +126,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
       <ConfirmModal
         open={confirm?.type === 'refund'}
         title={`Refund ${formatMoney(amount, currency)}?`}
-        message={`This will mark the order as refunded and revoke access (demo). This action cannot be undone.`}
+        message={`This will mark the order as refunded. This action cannot be undone.`}
         confirmLabel="Confirm refund"
         tone="danger"
         onClose={() => setConfirm(null)}
@@ -135,3 +135,4 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
     </div>
   );
 }
+

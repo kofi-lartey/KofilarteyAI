@@ -1,8 +1,7 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Mail } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import { loadOnboarding } from '../components/onboarding/onboardingStore'
 import { validateEmail } from '../auth/password'
 import AuthLayout from '../components/auth/AuthLayout'
 import PasswordInput from '../components/auth/PasswordInput'
@@ -43,8 +42,7 @@ export default function Login() {
     setLoading(false)
 
     if (result.ok) {
-      const state = loadOnboarding()
-      const onboardingComplete = state.status?.state === 'success'
+      const onboardingComplete = Boolean(result.user?.onboardingCompleted);
       navigate(onboardingComplete ? from : '/onboarding/about-you', { replace: true })
       return
     }
@@ -140,3 +138,4 @@ export default function Login() {
     </AuthLayout>
   )
 }
+

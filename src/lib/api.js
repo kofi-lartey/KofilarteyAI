@@ -45,6 +45,9 @@ export async function apiRequest(path, options = {}) {
 
   if (!res.ok) {
     const err = payload.error || {};
+    if (res.status === 401 && err.code === "UNAUTHENTICATED") {
+      try { window.dispatchEvent(new CustomEvent("kl:auth-expired")); } catch {}
+    }
     return {
       ok: false,
       status: res.status,

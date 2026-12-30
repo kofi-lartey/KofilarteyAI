@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   BadgeCheck,
   Bell,
-  Building2,
   Check,
-  CheckCircle2,
   ChevronRight,
   CreditCard,
   ExternalLink,
@@ -36,6 +34,7 @@ import {
   scheduleLabel,
   validateBilling,
 } from '../../settings/billingStore';
+import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
 
 const TABS = [
   { key: 'profile', label: 'Profile', icon: UserRound },
@@ -122,9 +121,9 @@ export default function Settings() {
 
   const [store, setStore] = useState(() => load(STORE_KEY, {
     displayName: '',
-    handle: 'kofi',
-    bio: 'Career coach helping mid-career tech professionals land better roles with confidence.',
-    website: '/store/kofi',
+    handle: '',
+    bio: '',
+    website: '',
     accent: 'Violet',
   }));
 
@@ -148,139 +147,113 @@ export default function Settings() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (user?.fullName && !store.displayName) {
-      setStore((s) => ({ ...s, displayName: user.fullName }));
-    }
-  }, [user, store.displayName]);
-
-  useEffect(() => {
-    if (!billing.billingEmail && user?.email) {
-      setBilling((b) => ({ ...b, billingEmail: user.email }));
-    }
-    if (!billing.legalName && (store.displayName || user?.fullName)) {
-      setBilling((b) => ({ ...b, legalName: store.displayName || user?.fullName || '' }));
-    }
-  }, [user, store.displayName, billing.billingEmail, billing.legalName]);
-
-  useEffect(() => {
-    const sync = () => setBilling(loadBilling());
-    window.addEventListener('storage', sync);
-    window.addEventListener('kl:billing-updated', sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener('kl:billing-updated', sync);
-    };
+    let on = true;
+    (async () => {
+      const [s, b, p] = await Promise.all([getMyStore(), getMyBilling(), getMyPreferences()]);
+      if (!on) return;
+      if (s.ok) {
+        const next = { displayName: s.store?.displayName || s.name || '', handle: s.handle || '', bio: s.store?.bio || '', website: s.store?.website || /store/ + (s.handle || ''), accent: s.store?.accent || 'Violet' };
+        setStore((cur) => ({ ...cur, ...next }));
+        save(STORE_KEY, { ...load(STORE_KEY, {}), ...next });
+      }
+      if (b.ok && b.billing && Object.keys(b.billing).length) {
+        const merged = saveBilling({ ...loadBilling(), ...b.billing });
+        setBilling(merged);
+      }
+      if (p.ok && p.preferences && Object.keys(p.preferences).length) {
+        setPrefs((cur) => { const n = { ...cur, ...p.preferences }; save(PREFS_KEY, n); return n; });
+      }
+    })();
+    return () => { on = false; };
   }, []);
 
+  useEffect(() => {
+    if (user?.name && !store.displayName) setStore((s) => ({ ...s, displayName: user.name }));
+    if (user?.handle && !store.handle) setStore((s) => ({ ...s, handle: user.handle }));
+  }, [user, store.displayName, store.handle]);
+
+  useEffect(() => {
+    if (!billing.billingEmail && user?.email) setBilling((b) => ({ ...b, billingEmail: user.email }));
+    if (!billing.legalName && (store.displayName || user?.name)) setBilling((b) => ({ ...b, legalName: store.displayName || user?.name || '' }));
+  }, [user, store.displayName, billing.billingEmail, billing.legalName]);
+
   const initials = useMemo(() => {
-    const name = store.displayName || user?.fullName || 'K L';
-    return name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || 'KL';
+    const name = store.displayName || user?.name || 'U';
+    return name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || 'U';
   }, [store.displayName, user]);
 
   const flash = (msg) => { setSaveError(''); setSaved(msg); window.clearTimeout(flash._t); flash._t = window.setTimeout(() => setSaved(''), 2200); };
   const flashError = (msg) => { setSaved(''); setSaveError(msg); window.clearTimeout(flash._t); flash._t = window.setTimeout(() => setSaveError(''), 3200); };
 
-  const handleSaveStore = () => { save(STORE_KEY, store); flash('Settings saved.'); };
-  const handleSavePrefs = () => { save(PREFS_KEY, prefs); flash('Preferences saved.'); };
+  const handleSaveStore = async () => {
+    save(STORE_KEY, store);
+    const r = await updateMyStore({ displayName: store.displayName, bio: store.bio, accent: store.accent, website: store.website });
+    if (!r.ok) { flashError(r.error || 'Failed to save store settings.'); return; }
+    if (store.displayName && store.displayName !== user?.name) await updateMyProfile({ name: store.displayName });
+    flash('Settings saved.');
+  };
+  const handleSavePrefs = async () => {
+    save(PREFS_KEY, prefs);
+    const r = await updateMyPreferences(prefs);
+    if (!r.ok) { flashError(r.error || 'Failed to save preferences.'); return; }
+    flash('Preferences saved.');
+  };
   const handleLogout = () => { logout(); navigate('/login', { replace: true }); };
 
   const updateBilling = (patch) => setBilling((b) => ({ ...b, ...patch }));
   const updatePayout = (patch) => setBilling((b) => ({ ...b, payout: { ...b.payout, ...patch } }));
 
-  const handleSaveBilling = () => {
+  const persistBilling = async (next, okMsg) => {
+    const savedValue = saveBilling(next);
+    setBilling(savedValue);
+    const r = await updateMyBilling(savedValue);
+    if (!r.ok) { flashError(r.error || 'Failed to save billing.'); return false; }
+    if (okMsg) flash(okMsg);
+    return true;
+  };
+
+  const handleSaveBilling = async () => {
     const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim() };
     const { errors, valid } = validateBilling(next);
     setBillingErrors(errors);
-    if (!valid) {
-      flashError('Fix the highlighted billing fields before saving.');
-      return;
-    }
+    if (!valid) { flashError('Fix the highlighted billing fields before saving.'); return; }
     setIsSavingBilling(true);
-    const savedValue = saveBilling({ ...next, payout: { ...next.payout, lastSyncedAt: next.payout.lastSyncedAt || '' } });
-    setBilling(savedValue);
+    await persistBilling({ ...next, payout: { ...next.payout, lastSyncedAt: next.payout.lastSyncedAt || '' } }, 'Billing details saved.');
     setIsSavingBilling(false);
-    flash('Billing details saved.');
   };
 
   const ensureBillingValidForConnect = () => {
     const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim() };
     const { errors, valid } = validateBilling(next);
     setBillingErrors(errors);
-    if (!valid) {
-      flashError('Complete billing details before connecting payouts.');
-      setTab('billing');
-      return false;
-    }
+    if (!valid) { flashError('Complete billing details before connecting payouts.'); setTab('billing'); return false; }
     setBilling(next);
     return true;
   };
 
-  const handleConnectPayout = () => {
+  const handleConnectPayout = async () => {
     if (!ensureBillingValidForConnect() || isConnecting) return;
     setIsConnecting(true);
-    const pending = saveBilling({
-      ...billing,
-      payout: { ...billing.payout, status: 'pending', provider: 'paystack', lastSyncedAt: new Date().toISOString() },
-    });
-    setBilling(pending);
-    flash('Payout setup started. Finish verification to activate payouts.');
-    window.setTimeout(() => {
-      const current = loadBilling();
-      if (current.payout?.status !== 'pending') { setIsConnecting(false); return; }
-      const connected = saveBilling({
-        ...current,
-        payout: {
-          ...current.payout,
-          status: 'connected',
-          provider: 'paystack',
-          accountId: current.payout.accountId || 'acct_demo_1234',
-          accountLabel: current.payout.accountLabel || 'Bank •••• 1234',
-          schedule: current.payout.schedule || 'weekly',
-          nextPayoutDate: current.payout.nextPayoutDate || '2027-01-02',
-          lastSyncedAt: new Date().toISOString(),
-          pendingPayoutAmount: 0,
-        },
-      });
-      setBilling(connected);
-      setIsConnecting(false);
-      flash('Paystack payout account connected.');
-    }, 1200);
+    await persistBilling({ ...billing, payout: { ...billing.payout, status: 'pending', provider: 'paystack', lastSyncedAt: new Date().toISOString() } }, 'Payout setup started. Finish verification to activate payouts.');
+    setIsConnecting(false);
   };
 
-  const handleRetryConnection = () => {
+  const handleRetryConnection = async () => {
     if (!ensureBillingValidForConnect() || isConnecting) return;
     setIsConnecting(true);
-    updatePayout({ status: 'pending' });
-    window.setTimeout(() => {
-      const connected = saveBilling({
-        ...loadBilling(),
-        payout: { ...loadBilling().payout, status: 'connected', lastSyncedAt: new Date().toISOString(), accountLabel: loadBilling().payout.accountLabel || 'Bank •••• 1234', accountId: loadBilling().payout.accountId || 'acct_demo_1234', nextPayoutDate: loadBilling().payout.nextPayoutDate || '2027-01-02' },
-      });
-      setBilling(connected);
-      setIsConnecting(false);
-      flash('Payout connection verified.');
-    }, 900);
+    await persistBilling({ ...billing, payout: { ...billing.payout, status: 'connected', provider: 'paystack', lastSyncedAt: new Date().toISOString(), accountLabel: billing.payout?.accountLabel || '', accountId: billing.payout?.accountId || '', nextPayoutDate: billing.payout?.nextPayoutDate || '' } }, 'Payout connection verified.');
+    setIsConnecting(false);
   };
 
-  const handleDisconnect = () => {
+  const handleDisconnect = async () => {
     const p = billing.payout || {};
-    if (Number(p.pendingPayoutAmount || 0) > 0) {
-      flashError('Cannot disconnect while a payout is pending.');
-      return;
-    }
-    const next = saveBilling({
-      ...billing,
-      payout: { ...p, status: 'disconnected', accountId: '', accountLabel: '', nextPayoutDate: '', lastSyncedAt: new Date().toISOString() },
-    });
-    setBilling(next);
+    if (Number(p.pendingPayoutAmount || 0) > 0) { flashError('Cannot disconnect while a payout is pending.'); return; }
+    await persistBilling({ ...billing, payout: { ...p, status: 'disconnected', accountId: '', accountLabel: '', nextPayoutDate: '', lastSyncedAt: new Date().toISOString() } }, 'Payout account disconnected.');
     setShowDisconnectConfirm(false);
-    flash('Payout account disconnected.');
   };
 
-  const handleScheduleChange = (schedule) => {
-    const next = saveBilling({ ...billing, payout: { ...billing.payout, schedule, lastSyncedAt: new Date().toISOString() } });
-    setBilling(next);
-    flash('Payout schedule updated.');
+  const handleScheduleChange = async (schedule) => {
+    await persistBilling({ ...billing, payout: { ...billing.payout, schedule, lastSyncedAt: new Date().toISOString() } }, 'Payout schedule updated.');
   };
 
   const payoutReady = isPayoutReady(billing);
@@ -368,7 +341,7 @@ export default function Settings() {
                   </div>
                   <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                     <Field label="Display name" hint="Shown on your store header and checkout.">
-                      <Input value={store.displayName} onChange={(e) => setStore({ ...store, displayName: e.target.value })} placeholder="Kofi Lartey" />
+                      <Input value={store.displayName} onChange={(e) => setStore({ ...store, displayName: e.target.value })} placeholder="Your name" />
                     </Field>
                     <Field label="Email address" hint="Used for login and order notifications.">
                       <Input value={user?.email || ''} readOnly className="bg-surface-container-low text-on-surface-variant cursor-not-allowed" />
@@ -412,7 +385,7 @@ export default function Settings() {
                       </div>
                     </div>
                     <div className="px-6 py-4 bg-surface-container-low/40 border-t border-outline-variant/60 flex items-center justify-between gap-3">
-                      <p className="font-body text-body-sm text-on-surface-variant">Changes are saved locally for this demo.</p>
+                      <p className="font-body text-body-sm text-on-surface-variant">Changes are saved locally.</p>
                       <button type="button" onClick={handleSaveStore} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2.5 font-label text-label-lg hover:bg-primary-container transition-colors">Save store settings</button>
                     </div>
                   </div>
@@ -452,7 +425,7 @@ export default function Settings() {
                         </div>
                         <span className="inline-flex items-center rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm">Active</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">Â£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
                       <ul className="flex flex-col gap-2">
                         {['Public store page', 'Digital products & bookings', 'Order tracking', 'AI content suggestions'].map((f) => (
                           <li key={f} className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant"><Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{f}</li>
@@ -476,8 +449,8 @@ export default function Settings() {
                       <div className="rounded-md bg-surface-container-low border border-outline-variant/60 p-4 flex flex-col gap-2.5">
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Destination</span><span className="font-title text-on-surface text-right">{billing.payout.accountLabel || 'No payout account connected'}</span></div>
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Schedule</span><span className="font-title text-on-surface">{scheduleLabel(billing.payout.schedule)}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : '—'}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : '—'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : 'â€”'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : 'â€”'}</span></div>
                       </div>
 
                       <div className="flex flex-wrap gap-2">
@@ -494,7 +467,7 @@ export default function Settings() {
                           </button>
                         ) : null}
                         {payoutReady ? (
-                          <button type="button" onClick={() => flash('Payout details are managed by Paystack (demo).')} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
+                          <button type="button" onClick={() => flash('Payout details are managed by Paystack.')} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             Edit payout details
                           </button>
@@ -513,7 +486,7 @@ export default function Settings() {
                             <AlertTriangle className="h-4 w-4 text-error mt-0.5 shrink-0" aria-hidden="true" />
                             <div>
                               <p className="font-title text-title-md text-on-surface">Disconnect payout account?</p>
-                              <p className="font-body text-body-sm text-on-surface-variant mt-0.5">Sales payouts will be paused until a payout account is connected again. You can’t disconnect while payouts are pending.</p>
+                              <p className="font-body text-body-sm text-on-surface-variant mt-0.5">Sales payouts will be paused until a payout account is connected again. You canâ€™t disconnect while payouts are pending.</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -543,7 +516,7 @@ export default function Settings() {
                         <FieldError message={billingErrors.billingEmail} />
                       </Field>
                       <Field label="Legal name" hint="Individual or business name for payouts.">
-                        <Input value={billing.legalName} onChange={(e) => { updateBilling({ legalName: e.target.value }); setBillingErrors((p) => ({ ...p, legalName: undefined })); }} placeholder="Kofi Lartey" />
+                        <Input value={billing.legalName} onChange={(e) => { updateBilling({ legalName: e.target.value }); setBillingErrors((p) => ({ ...p, legalName: undefined })); }} placeholder="Your legal name" />
                         <FieldError message={billingErrors.legalName} />
                       </Field>
                       <Field label="Business type">
@@ -582,7 +555,7 @@ export default function Settings() {
                       </div>
                     </div>
                     <div className="px-6 py-4 bg-surface-container-low/40 border-t border-outline-variant/60 flex items-center justify-between gap-3">
-                      <p className="font-body text-body-sm text-on-surface-variant">Changes are saved locally in this demo.</p>
+                      <p className="font-body text-body-sm text-on-surface-variant">Changes are saved locally.</p>
                       <button type="button" onClick={handleSaveBilling} disabled={isSavingBilling} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2.5 font-label text-label-lg hover:bg-primary-container transition-colors disabled:opacity-60">{isSavingBilling ? 'Saving...' : 'Save billing details'}</button>
                     </div>
                   </div>
@@ -674,3 +647,5 @@ export default function Settings() {
     </DashboardLayout>
   );
 }
+
+

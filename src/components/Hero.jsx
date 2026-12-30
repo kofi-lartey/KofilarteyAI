@@ -132,6 +132,7 @@ export default function Hero() {
                 </span>
                 See a live example
               </a>
+
             </div>
 
             <div className="hero-reveal hero-delay-4 mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted">

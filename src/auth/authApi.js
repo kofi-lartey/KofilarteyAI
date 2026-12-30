@@ -25,6 +25,7 @@ export function publicUser(user) {
     handle: user.handle,
     name: user.name,
     emailVerified: user.emailVerified,
+    onboardingCompleted: Boolean(user.onboardingCompleted || user.onboarding?.completed),
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

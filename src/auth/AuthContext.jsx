@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   forgotPassword,
   getCurrentUser,
@@ -29,6 +29,12 @@ export function AuthProvider({ children }) {
     return () => {
       active = false
     }
+  }, [])
+
+  useEffect(() => {
+    const onExpired = () => setUser(null)
+    window.addEventListener('kl:auth-expired', onExpired)
+    return () => window.removeEventListener('kl:auth-expired', onExpired)
   }, [])
 
   const signupUser = useCallback(async (values) => {
@@ -66,6 +72,12 @@ export function AuthProvider({ children }) {
 
   const validateResetTokenUser = useCallback((token) => validateResetToken(token), [])
 
+  const refreshUser = useCallback(async () => {
+    const currentUser = await getCurrentUser()
+    setUser(currentUser)
+    return currentUser
+  }, [])
+
   const value = useMemo(
     () => ({
       user,
@@ -79,6 +91,7 @@ export function AuthProvider({ children }) {
       forgotPassword: forgotPasswordUser,
       resetPassword: resetPasswordUser,
       validateResetToken: validateResetTokenUser,
+      refreshUser,
     }),
     [
       user,
@@ -91,6 +104,7 @@ export function AuthProvider({ children }) {
       forgotPasswordUser,
       resetPasswordUser,
       validateResetTokenUser,
+      refreshUser,
     ],
   )
 

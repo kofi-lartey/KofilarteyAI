@@ -41,6 +41,7 @@ export default function Footer() {
             >
               View example
             </a>
+
           </div>
         </div>
 

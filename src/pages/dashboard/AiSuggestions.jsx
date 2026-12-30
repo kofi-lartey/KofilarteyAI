@@ -2,41 +2,7 @@
 import { CheckCircle2, Copy, RefreshCw, Sparkles, TrendingUp } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 
-const IDEAS = [
-  {
-    id: 'draft-1',
-    channel: 'linkedin',
-    channelLabel: 'LinkedIn Post',
-    pillClass: 'bg-primary-tint text-on-primary-tint',
-    schedule: 'Tue · 08:30',
-    title: 'Why 78% of senior CVs get skipped in 6 seconds',
-    draft: 'Most mid-career leaders list responsibilities instead of outcomes. Before your next application, check these 3 lines at the top of your CV: 1) Role scope, 2) Measurable impact, 3) Domain keywords. Grab my free LinkedIn & CV Checklist at kofiLartey.com/kofi.',
-    goal: 'Goal: Free lead magnet',
-    est: 'Est. +25 leads',
-  },
-  {
-    id: 'draft-2',
-    channel: 'x',
-    channelLabel: 'X Thread',
-    pillClass: 'bg-coral-tint text-on-coral-tint',
-    schedule: 'Thu · 12:15',
-    title: '5 phrases hiring managers skip on tech CVs',
-    draft: 'I reviewed 200+ senior tech CVs this year. Every strong candidate cut these 5 filler phrases and replaced them with numbers: "Results-driven", "Team player", "Responsible for"... Full breakdown + template pack: kofiLartey.com/kofi',
-    goal: 'Goal: Sell CV Pack (£29)',
-    est: 'Est. +8–12 sales',
-  },
-  {
-    id: 'draft-3',
-    channel: 'video',
-    channelLabel: '60s Video Script',
-    pillClass: 'bg-surface-container text-on-surface',
-    schedule: 'Sun · 18:00',
-    title: '15-minute LinkedIn headline fix for DMs',
-    draft: 'Hook: "If recruiters aren\'t messaging you, your headline is too vague." Show before/after example on screen. CTA: "Book a 45-min 1:1 CV & LinkedIn audit at kofiLartey.com/kofi — 3 slots left this week."',
-    goal: 'Goal: 1:1 Coaching (£60)',
-    est: 'Est. +4 bookings',
-  },
-];
+const IDEAS = [];
 
 const CHANNELS = [
   { key: 'all', label: 'All channels' },

@@ -1,11 +1,6 @@
 import { Activity, Clock, UserCheck } from 'lucide-react';
 
-const ACTIVITY = [
-  { user: 'Sarah Chen', action: 'purchased', item: 'Executive CV Template Pack', time: '2 min ago', icon: Activity, color: 'text-primary' },
-  { user: 'Marcus Wright', action: 'booked', item: '1:1 CV & LinkedIn Audit', time: '15 min ago', icon: Clock, color: 'text-on-surface-variant' },
-  { user: 'Priya Sharma', action: 'upgraded', item: 'Pro plan', time: '1 hour ago', icon: UserCheck, color: 'text-primary' },
-  { user: 'David Okoro', action: 'downloaded', item: 'Hiring Manager Playbook', time: '3 hours ago', icon: Activity, color: 'text-on-surface-variant' },
-];
+const ACTIVITY = [];
 
 export default function ActivityFeed() {
   return (

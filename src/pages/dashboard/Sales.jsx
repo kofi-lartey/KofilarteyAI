@@ -4,37 +4,30 @@ import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import OrderDetailDrawer from '../../components/dashboard/OrderDetailDrawer';
 import { formatMoney, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta } from '../../settings/billingStore';
-
-const INITIAL_ORDERS = [
-  { id: '#KL-1084', initials: 'AO', tint: 'bg-primary-tint text-on-primary-tint', name: 'Amara Okafor', email: 'amara.okafor@gmail.com', product: 'Executive CV Template Pack', date: '27 Dec 2026', amount: '£29.00', net: '£28.26', status: 'paid', fulfillment: 'digital', resent: false },
-  { id: '#KL-1083', initials: 'DM', tint: 'bg-surface-container text-on-surface', name: 'Daniel Mensah', email: 'd.mensah@outlook.com', product: '1:1 Coaching Call (45 min)', date: '26 Dec 2026', amount: '£60.00', net: '£58.20', status: 'paid', fulfillment: 'service', resent: false },
-  { id: '#KL-1082', initials: 'SP', tint: 'bg-coral-tint text-on-coral-tint', name: 'Sophie Patel', email: 'sophie.patel@yahoo.co.uk', product: 'Hiring Manager Playbook', date: '25 Dec 2026', amount: '£39.00', net: '£37.83', status: 'paid', fulfillment: 'digital', resent: false },
-  { id: '#KL-1081', initials: 'CN', tint: 'bg-surface-container text-on-surface', name: 'Chidi Nwosu', email: 'chidi.nwosu@gmail.com', product: 'Career Hoodie (M, Black)', date: '24 Dec 2026', amount: '£45.00', net: '£43.65', status: 'paid', fulfillment: 'physical', deliveryStatus: 'processing', resent: false },
-  { id: '#KL-1080', initials: 'HC', tint: 'bg-primary-tint text-on-primary-tint', name: 'Hannah Clarke', email: 'hannah.c@icloud.com', product: 'Hiring Manager Playbook', date: '23 Dec 2026', amount: '£39.00', net: '£37.83', status: 'paid', fulfillment: 'digital', resent: false },
-  { id: '#KL-1079', initials: 'MR', tint: 'bg-coral-tint text-on-coral-tint', name: 'Marcus Reed', email: 'marcus.reed@proton.me', product: 'Career Hoodie (L, Sand)', date: '21 Dec 2026', amount: '£45.00', net: '£43.65', status: 'shipped', fulfillment: 'physical', deliveryStatus: 'shipped', resent: false },
-];
+import { listMyStoreOrders } from '../../lib/ordersApi';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'paid', label: 'Paid' },
   { key: 'pending', label: 'Pending' },
-  { key: 'shipped', label: 'Shipped' },
-  { key: 'delivered', label: 'Delivered' },
-  { key: 'refunded', label: 'Refunded' },
+  { key: 'fulfilled', label: 'Fulfilled' },
+  { key: 'cancelled', label: 'Cancelled' },
 ];
 
 function statusPill(status) {
-  if (status === 'paid' || status === 'delivered') return 'bg-primary-tint text-on-primary-tint';
+  if (status === 'paid' || status === 'fulfilled' || status === 'delivered') return 'bg-primary-tint text-on-primary-tint';
   if (status === 'pending' || status === 'processing') return 'bg-surface-container text-on-surface-variant';
   if (status === 'shipped') return 'bg-violet-100 text-violet-700';
   return 'bg-coral-tint text-on-coral-tint';
 }
 function statusLabel(status) {
-  return ({ paid: 'Paid', pending: 'Pending', shipped: 'Shipped', delivered: 'Delivered', refunded: 'Refunded', processing: 'Processing' })[status] || status;
+  return ({ paid: 'Paid', pending: 'Pending', shipped: 'Shipped', delivered: 'Delivered', refunded: 'Refunded', processing: 'Processing', fulfilled: 'Fulfilled', cancelled: 'Cancelled' })[status] || status;
 }
 
 export default function Sales() {
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -50,28 +43,68 @@ export default function Sales() {
     };
   }, []);
 
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      setLoading(true); setError('');
+      const r = await listMyStoreOrders();
+      if (!on) return;
+      if (!r.ok) setError(r.error || 'Failed to load orders.');
+      const mapped = (r.items || []).map((o) => ({
+        ...o,
+        id: o._id,
+        name: o.customer?.name || o.customer?.email || o.storeHandle || 'Customer',
+        email: o.customer?.email || '',
+        initials: String(o.customer?.name || o.customer?.email || 'C').slice(0, 2).toUpperCase(),
+        tint: 'bg-primary-tint text-on-primary-tint',
+        product: o.items?.map(i => i.title).join(', ') || 'Order',
+        date: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '',
+        amount: `£${(Number(o.total || 0) / 100).toFixed(2)}`,
+        net: `£${(Number(o.total || 0) / 100).toFixed(2)}`,
+        fulfillment: 'digital',
+      }));
+      setOrders(mapped);
+      setLoading(false);
+    })();
+    return () => { on = false; };
+  }, []);
+
   const counts = useMemo(() => ({
     all: orders.length,
     paid: orders.filter((o) => o.status === 'paid').length,
     pending: orders.filter((o) => o.status === 'pending').length,
-    shipped: orders.filter((o) => o.status === 'shipped').length,
-    delivered: orders.filter((o) => o.status === 'delivered').length,
-    refunded: orders.filter((o) => o.status === 'refunded').length,
+    fulfilled: orders.filter((o) => o.status === 'fulfilled' || o.status === 'delivered').length,
+    cancelled: orders.filter((o) => o.status === 'cancelled' || o.status === 'refunded').length,
   }), [orders]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
-      const statusOk = filter === 'all' || o.status === filter;
+      const statusOk = filter === 'all' || o.status === filter || (filter === 'fulfilled' && o.status === 'delivered') || (filter === 'cancelled' && o.status === 'refunded');
       const hay = `${o.id} ${o.name} ${o.email} ${o.product}`.toLowerCase();
       return statusOk && (!q || hay.includes(q));
     });
   }, [filter, query, orders]);
 
   const selected = orders.find((o) => o.id === selectedId) || null;
+  const gross = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const paidCount = orders.filter(o => o.status === 'paid' || o.status === 'fulfilled').length;
+  const avg = paidCount ? gross / paidCount : 0;
 
   const updateOrder = (id, patch) => setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
-  const updateStatus = (id, status) => setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status, deliveryStatus: (status === 'shipped' || status === 'delivered' || status === 'processing') ? status : o.deliveryStatus } : o)));
+  const updateStatus = async (id, status) => {
+    const { updateStoreOrder } = await import('../../lib/ordersApi');
+    const r = await updateStoreOrder(id, { status });
+    if (r.ok) setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: r.order?.status || status } : o)));
+    else setError(r.error || 'Failed to update order.');
+  };
+  const handleRefund = async (order) => { await updateStatus(order.id, 'refunded'); };
+  const handleResend = async (order) => {
+    const { resendStoreOrder } = await import('../../lib/ordersApi');
+    const r = await resendStoreOrder(order.id);
+    if (r.ok) updateOrder(order.id, { resent: true });
+    else setError(r.error || 'Failed to resend.');
+  };
 
   return (
     <DashboardLayout>
@@ -79,7 +112,7 @@ export default function Sales() {
         <header className="border-b border-outline-variant/60 bg-surface/85 backdrop-blur-md px-4 sm:px-6 lg:px-gutter-xl py-4 sm:min-h-[5rem] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <h1 className="font-headline text-headline-md text-on-surface">Sales</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">84 orders · {formatMoney(2840, billing.currency)} gross</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">{orders.length} orders · {formatMoney(gross / 100, billing.currency)} gross</span>
             {!isPayoutReady(billing) ? (
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-coral-tint text-on-coral-tint px-3 py-1 font-label text-label-sm">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -96,13 +129,13 @@ export default function Sales() {
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:p-gutter-xl flex flex-col gap-5 lg:gap-gutter-lg max-w-7xl w-full mx-auto">
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
-              <span className="font-label text-label-md text-on-surface-variant">Gross revenue (30d)</span>
-              <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(2840, billing.currency)}</span><span className="rounded-full bg-primary-tint text-on-primary-tint px-2 py-0.5 font-label text-label-sm tabular-nums">+18.4%</span></div>
+              <span className="font-label text-label-md text-on-surface-variant">Gross revenue</span>
+              <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(gross / 100, billing.currency)}</span><span className="rounded-full bg-surface-container text-on-surface-variant px-2 py-0.5 font-label text-label-sm tabular-nums">Live</span></div>
             </div>
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
               <span className="font-label text-label-md text-on-surface-variant">Net payouts</span>
               {isPayoutReady(billing) ? (
-                <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(2712.4, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant">Next: {nextPayoutLabel(billing)}</span></div>
+                <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(gross / 100, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant">Next: {nextPayoutLabel(billing)}</span></div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <div className="flex items-baseline gap-2"><span className="font-headline text-headline-sm text-on-surface">Payouts not set up</span></div>
@@ -114,7 +147,7 @@ export default function Sales() {
             </div>
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
               <span className="font-label text-label-md text-on-surface-variant">Average order value</span>
-              <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(33.81, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant tabular-nums">84 paid orders</span></div>
+              <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(avg / 100, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant tabular-nums">{paidCount} paid orders</span></div>
             </div>
           </section>
 
@@ -122,7 +155,7 @@ export default function Sales() {
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Order status filter">
               {FILTERS.map((f) => (
                 <button key={f.key} type="button" onClick={() => setFilter(f.key)} className={`rounded-full px-4 py-2 font-label text-label-md tabular-nums ${filter === f.key ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface'}`}>
-                  {f.label} ({counts[f.key]})
+                  {f.label} ({counts[f.key] ?? 0})
                 </button>
               ))}
             </div>
@@ -145,7 +178,7 @@ export default function Sales() {
                 <tbody className="divide-y divide-outline-variant/60">
                   {rows.map((o) => (
                     <tr key={o.id} className="hover:bg-surface-container-low/50 transition-colors">
-                      <td className="py-4 px-gutter-md font-mono text-label-md text-on-surface tabular-nums">{o.id}</td>
+                      <td className="py-4 px-gutter-md font-mono text-label-md text-on-surface tabular-nums">{String(o.id).slice(-8)}</td>
                       <td className="py-4 px-gutter-md">
                         <div className="flex items-center gap-3">
                           <span className={`w-8 h-8 rounded-full font-label text-label-sm inline-flex items-center justify-center shrink-0 ${o.tint}`}>{o.initials}</span>
@@ -159,10 +192,7 @@ export default function Sales() {
                       <td className="py-4 px-gutter-md font-body text-body-sm text-on-surface-variant tabular-nums">{o.date}</td>
                       <td className={`py-4 px-gutter-md font-title text-title-md tabular-nums ${o.status === 'refunded' ? 'text-on-surface-variant line-through' : 'text-on-surface'}`}>{o.amount}</td>
                       <td className="py-4 px-gutter-md">
-                        <div className="flex flex-col gap-1">
-                          <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 font-label text-label-sm ${statusPill(o.status)}`}>{statusLabel(o.status)}</span>
-                          {o.fulfillment === 'physical' ? <span className="font-body text-[11px] text-on-surface-variant">Physical order</span> : null}
-                        </div>
+                        <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-0.5 font-label text-label-sm ${statusPill(o.status)}`}>{statusLabel(o.status)}</span>
                       </td>
                       <td className="py-4 px-gutter-md text-right"><button type="button" onClick={() => setSelectedId(o.id)} className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-3 py-1 font-label text-label-sm text-on-surface hover:bg-surface-container-low">View</button></td>
                     </tr>
@@ -170,7 +200,9 @@ export default function Sales() {
                 </tbody>
               </table>
             </div>
-            {rows.length === 0 ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">No orders match your current filter or search.</div> : null}
+            {loading ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading orders…</div> : null}
+            {error ? <div className="p-gutter-xl text-center font-body text-body-md text-error">{error}</div> : null}
+            {!loading && !error && rows.length === 0 ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">No orders yet.</div> : null}
           </section>
         </main>
       </div>
@@ -179,10 +211,13 @@ export default function Sales() {
         order={selected}
         billing={billing}
         onClose={() => setSelectedId(null)}
-        onResend={(order) => updateOrder(order.id, { resent: true })}
-        onRefund={(order) => updateOrder(order.id, { status: 'refunded' })}
+        onResend={handleResend}
+        onRefund={handleRefund}
         onUpdateStatus={(order, status) => updateStatus(order.id, status)}
       />
     </DashboardLayout>
   );
 }
+
+
+

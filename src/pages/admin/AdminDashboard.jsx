@@ -7,11 +7,7 @@ import TopBar from '../../components/admin/TopBar';
 const REPORTS_KEY = 'kl_admin_reports_v1';
 const MOD_KEY = 'kl_admin_moderation_v1';
 
-const DEFAULT_REPORTS = [
-  { id: 'rep-1004', store: 'kofi', handle: 'kofiLartey.com/kofi', reason: 'Copyright concern', detail: 'Buyer reported template asset may be unlicensed.', status: 'open', createdAt: '2026-12-29 10:20', severity: 'high' },
-  { id: 'rep-1003', store: 'designhub', handle: 'kofiLartey.com/designhub', reason: 'Misleading pricing', detail: 'Price shown differs at checkout (demo report).', status: 'reviewing', createdAt: '2026-12-29 09:05', severity: 'medium' },
-  { id: 'rep-1002', store: 'fitbyama', handle: 'kofiLartey.com/fitbyama', reason: 'Spam content', detail: 'Repeated promotional posts in product description.', status: 'open', createdAt: '2026-12-28 18:41', severity: 'low' },
-];
+const DEFAULT_REPORTS = [];
 
 function load(key, fallback) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch { return fallback; } }
 function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+﻿import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import Dashboard from './pages/Dashboard'
 import ForgotPassword from './pages/ForgotPassword'
@@ -28,16 +28,17 @@ import Store from './pages/dashboard/Store'
 import StoreEditor from './pages/dashboard/StoreEditor'
 import ProductForm from './pages/dashboard/ProductForm'
 import PublicStore from './pages/PublicStore'
+import StorefrontDemoTemplate from './pages/StorefrontDemoTemplate'
 import PublicBooking from './pages/PublicBooking'
 import PublicBookingDetails from './pages/PublicBookingDetails'
 import PublicBookingConfirmed from './pages/PublicBookingConfirmed'
 import PublicProductLanding from './pages/PublicProductLanding'
 import PublicProductCheckout from './pages/PublicProductCheckout'
 import PublicProductSuccess from './pages/PublicProductSuccess'
-import StorefrontDemoTemplate from './pages/StorefrontDemoTemplate'
+
 
 function ProtectedRoute({ children }) {
-  const { isAuthenticated, authLoading } = useAuth()
+  const { isAuthenticated, authLoading, user } = useAuth()
   const location = useLocation()
 
   if (authLoading) {
@@ -48,9 +49,17 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
+  const onboardingComplete = Boolean(user?.onboardingCompleted)
+  const isOnboardingPath = location.pathname.startsWith('/onboarding')
+  if (!onboardingComplete && !isOnboardingPath) {
+    return <Navigate to="/onboarding/about-you" replace />
+  }
+  if (onboardingComplete && isOnboardingPath) {
+    return <Navigate to="/dashboard" replace />
+  }
+
   return children
 }
-
 export default function App() {
   return (
     <AuthProvider>
@@ -126,3 +135,4 @@ export default function App() {
     </AuthProvider>
   )
 }
+

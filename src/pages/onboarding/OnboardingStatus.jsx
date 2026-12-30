@@ -3,9 +3,11 @@ import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { OnboardingHeader } from '../../components/onboarding/OnboardingHeader';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { loadOnboarding, saveOnboarding } from '../../components/onboarding/onboardingStore';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function OnboardingStatus() {
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const data = loadOnboarding();
   const connected = data.payment.connected;
   const success = connected || data.payment.skipped;
@@ -37,7 +39,7 @@ export default function OnboardingStatus() {
 
           <div className="flex w-full flex-col gap-gutter-sm pt-gutter-sm sm:flex-row sm:justify-center">
             {success ? (
-              <button type="button" onClick={() => { saveOnboarding({ ...data, status: { state: 'success' } }); navigate('/dashboard'); }} className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3.5 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-container">
+              <button type="button" onClick={async () => { saveOnboarding({ ...data, status: { state: 'success', completed: true } }); await refreshUser(); navigate('/dashboard'); }} className="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-3.5 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-container">
                 <span>Go to dashboard</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -60,3 +62,5 @@ export default function OnboardingStatus() {
     </OnboardingLayout>
   );
 }
+
+
