@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUp, BadgeCheck, BookOpen, FileText, Link2, Loader2, Lock, Package, Sparkles, Video } from 'lucide-react';
 import { OnboardingHeader } from '../../components/onboarding/OnboardingHeader';
@@ -43,7 +43,7 @@ export default function AiBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [messages, setMessages] = useState(() => {
-    const base = [{ role: 'ai', text: `Hi ${(data.profile.name || 'there').split(' ')[0]}! Tell me what you want to sell and who your ideal buyer is. I’ll draft your storefront copy and products.` }];
+    const base = [{ role: 'ai', text: `Hi ${(data.profile.name || 'there').split(' ')[0]}! Tell me what you want to sell and who your ideal buyer is. I'll draft your storefront copy and products.` }];
     if (data.ai.prompt) base.push({ role: 'user', text: data.ai.prompt });
     if (data.draft?.intro?.body) base.push({ role: 'ai', text: "Your draft is ready. Ask me to tweak it, or continue to review each block." });
     return base;
@@ -63,7 +63,7 @@ export default function AiBuilder() {
     if (!r.ok) {
       const msg = r.error || 'Could not generate a draft.';
       setError(msg);
-      setMessages((m) => [...m, { role: 'ai', text: `I couldn’t generate the draft: ${msg}` }]);
+      setMessages((m) => [...m, { role: 'ai', text: `I couldn't generate the draft: ${msg}` }]);
       return;
     }
     const draft = r.draft || {};
@@ -105,13 +105,13 @@ export default function AiBuilder() {
                 {busy ? <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" /> : null}
                 <span className={`relative inline-flex h-2 w-2 rounded-full ${busy ? 'bg-amber-500' : 'bg-emerald-500'}`} />
               </span>
-              {busy ? 'Generating…' : (draftProducts.length ? 'Draft ready' : 'Ready')}
+              {busy ? 'Generating...' : (draftProducts.length ? 'Draft ready' : 'Ready')}
             </span>
           </div>
 
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-gradient-to-b from-white to-surfaceCard/30 p-6">
             {messages.map((m, i) => <ChatBubble key={i} role={m.role}>{m.text}</ChatBubble>)}
-            {busy ? <div className="flex items-center gap-2 font-body text-[13px] text-muted"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Generating your draft…</div> : null}
+            {busy ? <div className="flex items-center gap-2 font-body text-[13px] text-muted"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Generating your draft...</div> : null}
           </div>
 
           <div className="flex flex-col gap-3 border-t border-lineSoft bg-white/80 p-4 sm:p-5">
@@ -170,7 +170,7 @@ export default function AiBuilder() {
                         <span className="font-body text-[13px] leading-6 text-muted truncate">{item.description}</span>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-white px-3 py-1.5 font-title text-[14px] font-semibold tabular-nums text-ink ring-1 ring-lineSoft">{item.price || '£0'}</span>
+                    <span className="shrink-0 rounded-full bg-white px-3 py-1.5 font-title text-[14px] font-semibold tabular-nums text-ink ring-1 ring-lineSoft">{item.price || 'GHS0'}</span>
                   </div>
                 );
               }) : (

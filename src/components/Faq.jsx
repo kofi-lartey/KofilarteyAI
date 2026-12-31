@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     q: 'Is there a free plan?',
-    a: 'Yes. Starter is free forever with a 5% transaction fee. Upgrade to Pro for £19/month to remove platform fees and unlock advanced insights.',
+    a: 'Yes. Starter is free forever with a 5% transaction fee. Upgrade to Pro for GHS19/month to remove platform fees and unlock advanced insights.',
   },
 ]
 

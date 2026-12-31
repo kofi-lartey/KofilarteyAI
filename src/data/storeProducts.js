@@ -2,7 +2,7 @@ export const PRODUCTS = {};
 
 export function formatMoney(n, currency = 'GBP') {
   const amount = Number(n || 0);
-  if (currency === 'GBP') return `£${amount.toFixed(2).replace(/\\.00$/, '')}`;
+  if (currency === 'GHS') return `GHS${amount.toFixed(2).replace(/\\.00$/, '')}`;
   return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount);
 }
 

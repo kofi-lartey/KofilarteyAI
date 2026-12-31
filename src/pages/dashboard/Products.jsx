@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Edit3, Eye, Package, Plus, Trash2, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -92,9 +92,9 @@ export default function Products() {
                   <tr key={p._id} className="group hover:bg-surface-container-low/50">
                     <td className="py-gutter-sm font-body text-body-sm text-on-surface">{p.title}</td>
                     <td className="py-gutter-sm font-body text-body-sm text-on-surface-variant">{p.type}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">£{(Number(p.price||0)/100).toFixed(2)}</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">GHS{(Number(p.price||0)/100).toFixed(2)}</td>
                     <td className="py-gutter-sm"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-body text-body-xs ${statusColor(p.status || (p.isActive ? 'active' : 'draft'))}`}>{p.status || (p.isActive ? 'active' : 'draft')}</span></td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">—</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">-</td>
                     <td className="py-gutter-sm flex items-center gap-gutter-sm">
                       <Link to={`/dashboard/products/${p._id}/edit`} className="rounded-md p-gutter-xs text-on-surface-variant hover:bg-surface-container-low transition-colors" title="Edit"><Edit3 className="h-4 w-4" aria-hidden="true" /></Link>
                       <button type="button" onClick={() => onDelete(p._id)} className="rounded-md p-gutter-xs text-error hover:bg-error-container/20 transition-colors" title="Delete"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
@@ -103,7 +103,7 @@ export default function Products() {
                 ))}
               </tbody>
             </table>
-            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading products…</p> : null}
+            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading products...</p> : null}
             {error ? <p className="p-4 font-body text-body-sm text-error">{error}</p> : null}
             {!loading && !error && items.length === 0 ? <p className="p-4 font-body text-body-sm text-on-surface-variant">No products yet. <button type="button" onClick={() => navigate('/dashboard/products/new')} className="text-primary underline">Create one</button>.</p> : null}
           </div>

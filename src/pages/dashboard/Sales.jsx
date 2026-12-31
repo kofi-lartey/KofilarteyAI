@@ -1,10 +1,11 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Landmark, Search, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import OrderDetailDrawer from '../../components/dashboard/OrderDetailDrawer';
 import { computeBalance, formatMoney, isFreeTier, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta, saveBilling } from '../../settings/billingStore';
 import { listMyStoreOrders } from '../../lib/ordersApi';
+import { listMyStoreBookings } from '../../lib/bookingsApi';
 import { getMyBilling } from '../../lib/profileApi';
 
 const FILTERS = [
@@ -62,25 +63,61 @@ export default function Sales() {
 
   useEffect(() => {
     let on = true;
+    const bookingStatusToSale = (s) => ({ confirmed: 'paid', completed: 'fulfilled', cancelled: 'cancelled', pending: 'pending' })[s] || s;
     (async () => {
       setLoading(true); setError('');
-      const r = await listMyStoreOrders();
+      const [ordersRes, bookingsRes] = await Promise.all([
+        listMyStoreOrders(),
+        listMyStoreBookings(),
+      ]);
       if (!on) return;
-      if (!r.ok) setError(r.error || 'Failed to load orders.');
-      const mapped = (r.items || []).map((o) => ({
+      if (!ordersRes.ok) setError(ordersRes.error || 'Failed to load orders.');
+      if (!bookingsRes.ok) setError(bookingsRes.error || 'Failed to load bookings.');
+
+      const mappedOrders = (ordersRes.items || []).map((o) => ({
         ...o,
         id: o._id,
+        kind: 'order',
         name: o.customer?.name || o.customer?.email || o.storeHandle || 'Customer',
         email: o.customer?.email || '',
         initials: String(o.customer?.name || o.customer?.email || 'C').slice(0, 2).toUpperCase(),
         tint: 'bg-primary-tint text-on-primary-tint',
         product: o.items?.map(i => i.title).join(', ') || 'Order',
         date: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '',
-        amount: `£${(Number(o.total || 0) / 100).toFixed(2)}`,
-        net: `£${(Number(o.total || 0) / 100).toFixed(2)}`,
+        amount: `GHS${(Number(o.total || 0) / 100).toFixed(2)}`,
+        net: `GHS${(Number(o.total || 0) / 100).toFixed(2)}`,
         fulfillment: 'digital',
       }));
-      setOrders(mapped);
+
+      const mappedBookings = (bookingsRes.items || []).map((b) => {
+        const name = String(b.customerName || b.customer?.name || b.customerEmail || 'Customer').trim() || 'Customer';
+        const email = String(b.customerEmail || b.customer?.email || '').trim();
+        const amountMinor = Number(b.price || 0);
+        return {
+          ...b,
+          id: b._id,
+          _id: b._id,
+          kind: 'booking',
+          total: amountMinor,
+          amountMinor,
+          currency: b.currency || 'GBP',
+          netAmount: amountMinor,
+          name,
+          email,
+          initials: String(name || 'C').slice(0, 2).toUpperCase(),
+          tint: 'bg-primary-tint text-on-primary-tint',
+          product: b.title || 'Booking',
+          date: b.date ? new Date(b.date).toLocaleDateString() : (b.createdAt ? new Date(b.createdAt).toLocaleDateString() : ''),
+          amount: `GHS${(amountMinor / 100).toFixed(2)}`,
+          net: `GHS${(amountMinor / 100).toFixed(2)}`,
+          fulfillment: 'service',
+          status: bookingStatusToSale(b.status),
+          payment: b.payment || { status: b.status === 'confirmed' ? 'success' : 'pending', amount: amountMinor },
+          storeHandle: b.storeHandle,
+        };
+      });
+
+      setOrders([...mappedOrders, ...mappedBookings]);
       setLoading(false);
     })();
     return () => { on = false; };
@@ -131,7 +168,7 @@ export default function Sales() {
         <header className="border-b border-outline-variant/60 bg-surface/85 backdrop-blur-md px-4 sm:px-6 lg:px-gutter-xl py-4 sm:min-h-[5rem] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <h1 className="font-headline text-headline-md text-on-surface">Sales</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">{orders.length} orders · {formatMoney(gross / 100, billing.currency)} gross</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">{orders.length} orders  ·  {formatMoney(gross / 100, billing.currency)} gross</span>
             {!isPayoutReady(billing) ? (
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-coral-tint text-on-coral-tint px-3 py-1 font-label text-label-sm">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -163,7 +200,7 @@ export default function Sales() {
                   <Link to="/dashboard/settings/billing?from=sales" className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary text-on-primary px-3 py-1.5 font-label text-label-sm hover:bg-primary-container">Set up payouts</Link>
                 </div>
               )}
-              {billing.payout?.accountLabel ? <p className="font-body text-label-sm text-on-surface-variant mt-1">Paystack · {billing.payout.accountLabel}</p> : null}
+              {billing.payout?.accountLabel ? <p className="font-body text-label-sm text-on-surface-variant mt-1">Paystack  ·  {billing.payout.accountLabel}</p> : null}
             </div>
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
               <span className="font-label text-label-md text-on-surface-variant">Average order value</span>
@@ -284,7 +321,7 @@ export default function Sales() {
                 </tbody>
               </table>
             </div>
-            {loading ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading orders…</div> : null}
+            {loading ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading orders...</div> : null}
             {error ? <div className="p-gutter-xl text-center font-body text-body-md text-error">{error}</div> : null}
             {!loading && !error && rows.length === 0 ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">No orders yet.</div> : null}
           </section>

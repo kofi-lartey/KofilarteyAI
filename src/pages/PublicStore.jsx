@@ -61,7 +61,7 @@ function mapProduct(p) {
   const deliveryFee = Number(p.deliveryFee || 0) / 100;
   const isPhysical = p.type === 'physical';
   const stockLabel = isPhysical ? (stock > 0 ? `${stock} in stock` : 'Out of stock') : '';
-  const deliveryLabel = isPhysical ? (deliveryFee > 0 ? `Delivery £${deliveryFee.toFixed(2).replace(/\.00$/, '')}` : 'Free delivery') : '';
+  const deliveryLabel = isPhysical ? (deliveryFee > 0 ? `Delivery GHS${deliveryFee.toFixed(2).replace(/\.00$/, '')}` : 'Free delivery') : '';
   return {
     id: p._id,
     slug: p.slug,
@@ -393,7 +393,7 @@ export default function PublicStore() {
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-4">
                       <h3 className={`font-headline text-headline-sm ${block.dark ? 'text-white' : 'text-on-surface'}`}>{block.title}</h3>
-                      <span className={`font-headline text-title-lg tabular-nums shrink-0 ${block.dark ? 'text-white' : 'text-on-surface'}`}>{block.price === 0 ? 'Free' : `£${block.price}`}</span>
+                      <span className={`font-headline text-title-lg tabular-nums shrink-0 ${block.dark ? 'text-white' : 'text-on-surface'}`}>{block.price === 0 ? 'Free' : `GHS${block.price}`}</span>
                     </div>
                     <p className={`font-body text-body-sm ${block.dark ? 'text-white/80' : 'text-on-surface-variant'}`}>{block.subtitle}</p>
                     <CardStars rating={block.ratingAverage} count={block.ratingCount} dark={block.dark} />

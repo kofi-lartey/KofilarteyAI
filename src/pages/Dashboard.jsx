@@ -1,11 +1,11 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, ExternalLink, Eye, MousePointerClick, PlusCircle, Sparkles, TrendingUp, Video, Wallet } from 'lucide-react';
 import DashboardLayout from '../components/dashboard/DashboardLayout';
 import { apiRequest } from '../lib/api';
 import { getMyStore } from '../lib/profileApi';
 
-const ZERO = { subtitle: 'No data yet.', revenue: '£0', revenueBadge: '0%', revenueSub: '0 orders', views: '0', viewsBadge: '0%', clicks: '0', clicksBadge: '0% CTR', bookings: '0', bookingsBadge: '£0', peak: 'No data yet' };
+const ZERO = { subtitle: 'No data yet.', revenue: 'GHS0', revenueBadge: '0%', revenueSub: '0 orders', views: '0', viewsBadge: '0%', clicks: '0', clicksBadge: '0% CTR', bookings: '0', bookingsBadge: 'GHS0', peak: 'No data yet' };
 
 function KpiCard({ label, value, badge, sub, icon: Icon, iconClass }) {
   return (
@@ -54,9 +54,9 @@ const [orders, setOrders] = useState([]);
     return () => { on = false; };
   }, []);
 
-const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0) + bookings.reduce((s, b) => s + Number(b.price || 0), 0);
   const storeUrl = storeHandle ? `${window.location.origin}/store/${storeHandle}` : '';
-  const d = { ...ZERO, revenue: `£${(revenue/100).toFixed(2)}`, revenueSub: `${orders.length} orders`, bookings: String(bookings.length), bookingsBadge: `${bookings.length}` , subtitle: loading ? 'Loading your store data…' : (error ? `Could not load data: ${error}` : `You have ${orders.length} orders and ${bookings.length} bookings.`) };
+  const d = { ...ZERO, revenue: `GHS${(revenue/100).toFixed(2)}`, revenueSub: `${orders.length + bookings.length} sales`, bookings: String(bookings.length), bookingsBadge: `${bookings.length}` , subtitle: loading ? 'Loading your store data...' : (error ? `Could not load data: ${error}` : `You have ${orders.length} orders and ${bookings.length} bookings.`) };
 
   return (
     <DashboardLayout title="Home">
@@ -130,18 +130,18 @@ const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
                     <span className="w-10 h-10 rounded-2xl font-label text-[12px] inline-flex items-center justify-center shrink-0 ring-1 ring-black/[0.03] bg-primary-tint text-on-primary-tint">{String(o.storeHandle || 'S').slice(0,2).toUpperCase()}</span>
                     <div className="flex flex-col min-w-0">
                       <span className="font-title text-[14px] text-on-surface truncate group-hover:text-primary transition-colors">{o.items?.[0]?.title || 'Order'}</span>
-                      <span className="font-body text-[12px] text-on-surface-variant truncate mt-0.5">{new Date(o.createdAt).toLocaleDateString()} · {o.status}</span>
+                      <span className="font-body text-[12px] text-on-surface-variant truncate mt-0.5">{new Date(o.createdAt).toLocaleDateString()}  ·  {o.status}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 pl-14 sm:pl-0">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-1 font-label text-[11px] ring-1 ring-emerald-600/10"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{o.status}</span>
-                    <span className="font-title text-[15px] text-on-surface tabular-nums">£{(Number(o.total || 0)/100).toFixed(2)}</span>
+                    <span className="font-title text-[15px] text-on-surface tabular-nums">GHS{(Number(o.total || 0)/100).toFixed(2)}</span>
                     <ArrowUpRight className="h-4 w-4 text-outline group-hover:text-primary transition-colors hidden sm:block" aria-hidden="true" />
                   </div>
                 </Link>
               ))}
               {!loading && orders.length === 0 && !error ? <p className="font-body text-body-sm text-on-surface-variant py-4">No orders yet.</p> : null}
-              {loading ? <p className="font-body text-body-sm text-on-surface-variant py-4">Loading…</p> : null}
+              {loading ? <p className="font-body text-body-sm text-on-surface-variant py-4">Loading...</p> : null}
             </div>
           </section>
         </main>

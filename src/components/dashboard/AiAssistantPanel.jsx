@@ -84,7 +84,7 @@ export default function AiAssistantPanel({
         ) : messages.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline-variant/70 bg-surface-container-low/20 px-4 py-5">
             <p className="font-title text-title-md text-on-surface">Try a quick edit</p>
-            <p className="font-body text-body-sm text-on-surface-variant mt-1.5 leading-6">Select a block, then ask for a change like “cut the price to £19” or “make this feel more premium”.</p>
+            <p className="font-body text-body-sm text-on-surface-variant mt-1.5 leading-6">Select a block, then ask for a change like “cut the price to GHS19” or “make this feel more premium”.</p>
           </div>
         ) : null}
 

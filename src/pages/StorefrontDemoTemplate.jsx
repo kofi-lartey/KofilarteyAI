@@ -61,7 +61,7 @@ const UI_ELEMENTS = [
   { title: 'Success state', text: 'Confirmation, delivery action, and next-step guidance.' },
 ]
 
-function money(value) { return value === 0 ? 'Free' : `£${value}` }
+function money(value) { return value === 0 ? 'Free' : `GHS${value}` }
 function formatTime(date) { return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
 function productsCountLabel(count) { return `${count} active offers` }
 

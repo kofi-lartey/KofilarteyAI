@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BadgeCheck, CalendarCheck, CheckCircle2, Clock, ShieldCheck, Sparkles, Video } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarCheck, CheckCircle2, Clock, ShieldCheck, Sparkles, Video } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getPublicStore } from '../lib/profileApi';
 import { getPublicAvailability } from '../lib/bookingsApi';
@@ -129,7 +129,35 @@ export default function PublicBooking() {
   };
 
   const pickSlot = (dateKeyStr, time, label) => {
-    setSelected({ dateKey: dateKeyStr, time, startISO: startIsoFor({ dateKey: dateKeyStr, time, timeZone: tz }), label });
+    if (!selectedProduct) return;
+    const next = { dateKey: dateKeyStr, time, startISO: startIsoFor({ dateKey: dateKeyStr, time, timeZone: tz }), label };
+    setSelected(next);
+    // Auto-advance to details after choosing a time slot.
+    navigate(`/store/${handle}/book/details`, {
+      state: {
+        handle,
+        product: {
+          id: selectedProduct._id,
+          title: selectedProduct.title,
+          price: Number(selectedProduct.price || 0) / 100,
+          priceMinor: Number(selectedProduct.price || 0),
+          duration: selectedProduct.duration || 60,
+          durationLabel: `${selectedProduct.duration || 60} min`,
+          coachName,
+          coachAvatar,
+        },
+        selectedDate: next.label,
+        selectedTime: next.time,
+        endTime: addMinutes(next.time, selectedProduct?.duration || 60),
+        timezone: tz,
+        startISO: next.startISO,
+        service: selectedProduct.title,
+        price: Number(selectedProduct.price || 0) / 100,
+        priceMinor: Number(selectedProduct.price || 0),
+        coachName,
+        coachAvatar,
+      },
+    });
   };
 
   const canContinue = Boolean(selected);
@@ -345,6 +373,21 @@ export default function PublicBooking() {
                 {days.length === 0 && (
                   <p className="col-span-full font-body text-body-sm text-on-surface-variant text-center py-8">No available slots in the next 30 days. Try another date or service.</p>
                 )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2 border-t border-outline-variant/60">
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  {selected ? `Selected: ${selected.label} at ${selected.time} (${tz})` : 'Select a date and time, then continue.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={continueToDetails}
+                  disabled={!canContinue}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-6 py-3 font-label text-label-md hover:bg-primary-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                >
+                  <span>Continue to details</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
             </section>
           </div>

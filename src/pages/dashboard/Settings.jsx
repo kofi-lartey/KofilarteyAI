@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -567,7 +567,7 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                     <p className="font-body text-body-sm text-on-surface-variant mt-0.5">This appears on your public store and receipts.</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <label className={`inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container-low transition-colors ${avatarBusy ? 'opacity-60 pointer-events-none' : ''}`}>
-                        {avatarBusy ? 'Uploading…' : 'Upload photo'}
+                        {avatarBusy ? 'Uploading...' : 'Upload photo'}
                         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={avatarBusy} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; handleAvatarUpload(f); }} />
                       </label>
                       {avatarError ? <span className="font-body text-[12px] text-error">{avatarError}</span> : null}
@@ -739,9 +739,9 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                           <p className="font-headline text-headline-sm text-on-surface mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'Free'}</p>
                           <p className="font-body text-body-sm text-on-surface-variant mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'No 5% platform transaction fee on subsequent successful sales.' : 'A 5% platform transaction fee is deducted from every successful payment.'}</p>
                         </div>
-                        <span className={`inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ${normalizePlanTier(billing.plan) === 'paid' ? 'bg-primary-tint text-on-primary-tint' : 'bg-surface-container text-on-surface-variant'}`}>{normalizePlanTier(billing.plan) === 'paid' ? 'Paid · Active' : 'Free plan'}</span>
+                        <span className={`inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ${normalizePlanTier(billing.plan) === 'paid' ? 'bg-primary-tint text-on-primary-tint' : 'bg-surface-container text-on-surface-variant'}`}>{normalizePlanTier(billing.plan) === 'paid' ? 'Paid  ·  Active' : 'Free plan'}</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : '£0'}</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'GHS0'}</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
                       {normalizePlanTier(billing.plan) === 'paid' && billing.planActivatedAt ? (
                         <p className="font-body text-label-sm text-on-surface-variant">Activated {new Date(billing.planActivatedAt).toLocaleDateString()}</p>
                       ) : null}
@@ -768,7 +768,7 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                               <div className="rounded-md border border-primary/20 bg-primary-tint/20 p-4 flex flex-col gap-3">
                                 <div>
                                   <p className="font-title text-title-md text-on-surface">Pay for Paid plan</p>
-                                  <p className="font-body text-body-sm text-on-surface-variant mt-1">You’ll be redirected to Paystack to complete payment. After successful payment, your plan activates and the 5% platform transaction fee is removed for subsequent sales. Past order fees remain unchanged.</p>
+                                  <p className="font-body text-body-sm text-on-surface-variant mt-1">You'll be redirected to Paystack to complete payment. After successful payment, your plan activates and the 5% platform transaction fee is removed for subsequent sales. Past order fees remain unchanged.</p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <button type="button" onClick={() => handlePlanChange('paid')} disabled={isUpdatingPlan} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-4 py-2 font-label text-label-sm hover:bg-primary-container disabled:opacity-60">{isUpdatingPlan ? 'Redirecting to Paystack...' : 'Continue to payment'}</button>
@@ -806,8 +806,8 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                       <div className="rounded-md bg-surface-container-low border border-outline-variant/60 p-4 flex flex-col gap-2.5">
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Destination</span><span className="font-title text-on-surface text-right">{billing.payout.accountLabel || 'No payout account connected'}</span></div>
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Schedule</span><span className="font-title text-on-surface">{scheduleLabel(billing.payout.schedule)}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : '—'}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : '—'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : '-'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : '-'}</span></div>
                       </div>
 
                       <div className="flex flex-wrap gap-2">

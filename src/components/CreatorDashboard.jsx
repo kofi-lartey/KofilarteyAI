@@ -1,9 +1,9 @@
 import { BookOpen, Calendar, FileText, Sparkles, TrendingUp, Video } from 'lucide-react'
 
 const products = [
-  { icon: FileText, name: 'Executive CV Template Pack', price: '£29', meta: 'Digital download', accent: false },
-  { icon: BookOpen, name: 'Hiring Manager Playbook', price: '£39', meta: 'Digital download', accent: false },
-  { icon: Video, name: '1:1 Career Strategy Call', price: '£60', meta: '45 min · Video', accent: true },
+  { icon: FileText, name: 'Executive CV Template Pack', price: 'GHS29', meta: 'Digital download', accent: false },
+  { icon: BookOpen, name: 'Hiring Manager Playbook', price: 'GHS39', meta: 'Digital download', accent: false },
+  { icon: Video, name: '1:1 Career Strategy Call', price: 'GHS60', meta: '45 min · Video', accent: true },
 ]
 
 export default function CreatorDashboard() {
@@ -58,7 +58,7 @@ export default function CreatorDashboard() {
             </div>
             <div className="inline-flex items-center gap-2 self-start rounded-full bg-emerald-50 px-3 py-1.5 text-[12px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100">
               <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-              £2,480 this month
+              GHS2,480 this month
             </div>
           </div>
 

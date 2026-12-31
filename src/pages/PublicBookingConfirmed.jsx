@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Calendar, CalendarDays, CheckCircle2, Clock, Copy, Globe, Mail, ShieldCheck, Video, X } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { cancelPublicBooking } from '../lib/bookingsApi';
+import { verifyBookingCheckout } from '../lib/paymentsApi';
 
 function Stepper({ step }) {
   const steps = ['Choose a time', 'Your details', 'Confirmation'];
@@ -58,6 +59,9 @@ export default function PublicBookingConfirmed() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
+  const [searchParams] = useSearchParams();
 
   const state = location.state || {};
   const stored = (() => {

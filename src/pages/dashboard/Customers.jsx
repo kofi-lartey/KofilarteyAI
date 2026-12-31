@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Edit3, Trash2, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -49,17 +49,17 @@ export default function Customers() {
                 {items.map((c) => (
                   <tr key={c.id} className="group hover:bg-surface-container-low/50">
                     <td className="py-gutter-sm font-body text-body-sm text-on-surface">{c.name}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.email || '—'}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.phone || '—'}</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.email || '-'}</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.phone || '-'}</td>
                     <td className="py-gutter-sm font-mono text-mono-md text-on-surface">{c.orders || 0}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">£{Number(c.spent || 0).toFixed(2)}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.joined ? new Date(c.joined).toLocaleDateString() : '—'}</td>
-                    <td className="py-gutter-sm flex items-center gap-gutter-sm"><span className="font-body text-body-sm text-on-surface-variant">—</span></td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">GHS{Number(c.spent || 0).toFixed(2)}</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{c.joined ? new Date(c.joined).toLocaleDateString() : '-'}</td>
+                    <td className="py-gutter-sm flex items-center gap-gutter-sm"><span className="font-body text-body-sm text-on-surface-variant">-</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading customers…</p> : null}
+            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading customers...</p> : null}
             {error ? <p className="p-4 font-body text-body-sm text-error">{error}</p> : null}
             {!loading && !error && items.length === 0 ? <p className="p-4 font-body text-body-sm text-on-surface-variant">No customers yet.</p> : null}
           </div>

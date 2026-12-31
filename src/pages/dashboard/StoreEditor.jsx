@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { rewriteText } from '../../lib/aiApi';
@@ -103,7 +103,7 @@ function mapProduct(p) {
     title: p.title,
     type,
     price,
-    subtitle: p.subtitle || (type === 'free-download' ? 'Free download · Lead magnet' : type === 'booking' ? `Booking · £${price}` : type === 'physical' ? `Physical product · £${price}` : `Paid download · £${price}`),
+    subtitle: p.subtitle || (type === 'free-download' ? 'Free download  ·  Lead magnet' : type === 'booking' ? `Booking  ·  GHS${price}` : type === 'physical' ? `Physical product  ·  GHS${price}` : `Paid download  ·  GHS${price}`),
     icon: iconFor(type),
     tone: toneFor(type),
     active: p.isActive !== false && p.status !== 'draft',
@@ -216,7 +216,7 @@ function BlockAIModal({ block, onClose, onSaved }) {
               <input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-on-surface outline-none focus:border-primary" />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-sm text-on-surface-variant">Price (£)</span>
+              <span className="font-label text-label-sm text-on-surface-variant">Price (GHS)</span>
               <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-on-surface outline-none focus:border-primary" />
             </label>
           </div>
@@ -226,10 +226,10 @@ function BlockAIModal({ block, onClose, onSaved }) {
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={rewriteDescription} disabled={busy === 'ai'} className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-tint/50 px-4 py-2.5 font-label text-label-md text-on-primary-tint hover:bg-primary-tint disabled:opacity-60">
-              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working…' : 'Rewrite description with AI'}
+              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working...' : 'Rewrite description with AI'}
             </button>
             <button type="button" onClick={suggestPrice} disabled={busy === 'ai'} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low disabled:opacity-60">
-              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working…' : 'Suggest price with AI'}
+              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working...' : 'Suggest price with AI'}
             </button>
           </div>
           {error ? <p className="rounded-2xl border border-error/20 bg-error-container/30 px-4 py-3 font-body text-body-sm text-error">{error}</p> : null}
@@ -237,7 +237,7 @@ function BlockAIModal({ block, onClose, onSaved }) {
           <div className="flex items-center justify-end gap-3 border-t border-outline-variant/60 pt-4">
             <button type="button" onClick={onClose} className="rounded-full px-4 py-2.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-low">Cancel</button>
             <button type="button" onClick={save} disabled={busy === 'save'} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
-              {busy === 'save' ? 'Saving…' : 'Save block'}
+              {busy === 'save' ? 'Saving...' : 'Save block'}
             </button>
           </div>
         </div>
@@ -578,7 +578,7 @@ export default function StoreEditor() {
                         </div>
                         <button type="button" onClick={importDraft} disabled={importing} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3 font-label text-label-md hover:bg-primary-container transition-colors shadow-sm disabled:opacity-60 shrink-0">
                           <Sparkles className="h-4 w-4" aria-hidden="true" />
-                          <span>{importing ? 'Importing…' : 'Import AI draft'}</span>
+                          <span>{importing ? 'Importing...' : 'Import AI draft'}</span>
                         </button>
                       </div>
                     ) : null}
@@ -608,11 +608,11 @@ export default function StoreEditor() {
 
                     <div className="flex items-center justify-between gap-3 px-1">
                       <p className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide">Content blocks</p>
-                      <p className="font-body text-label-sm text-on-surface-variant">{liveBlocks.length} live · {blocks.length - liveBlocks.length} hidden</p>
+                      <p className="font-body text-label-sm text-on-surface-variant">{liveBlocks.length} live  ·  {blocks.length - liveBlocks.length} hidden</p>
                     </div>
 
                     {error ? <p className="font-body text-body-sm text-error">{error}</p> : null}
-                    {loading ? <p className="font-body text-body-sm text-on-surface-variant">Loading store…</p> : null}
+                    {loading ? <p className="font-body text-body-sm text-on-surface-variant">Loading store...</p> : null}
                     {!loading && blocks.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">No products yet. Add your first block.</p> : null}
 
                     <div className="flex flex-col gap-3">
@@ -638,7 +638,7 @@ export default function StoreEditor() {
                             <div className="flex items-center justify-between sm:justify-end shrink-0 gap-3 pl-12 sm:pl-0">
                               <div className="text-left sm:text-right mr-1">
                                 <p className="font-label text-label-sm text-on-surface-variant">Price</p>
-                                <p className="font-title text-on-surface tabular-nums text-title-md">{block.price === 0 ? 'Free' : `£${block.price}`}</p>
+                                <p className="font-title text-on-surface tabular-nums text-title-md">{block.price === 0 ? 'Free' : `GHS${block.price}`}</p>
                               </div>
                               <button type="button" onClick={() => setAiBlock(block)} className="inline-flex items-center justify-center rounded-full border border-primary/20 bg-primary-tint/40 p-2 text-on-primary-tint hover:bg-primary-tint transition-colors shrink-0" title={`AI edit ${block.title}`} aria-label={`AI edit ${block.title}`}>
                                 <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -694,7 +694,7 @@ export default function StoreEditor() {
                                 <div key={b.id} className="rounded-[18px] border bg-surface-container-lowest border-outline-variant/70 p-3">
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="flex items-center gap-2"><span className="w-8 h-8 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center"><Icon className="h-4 w-4" aria-hidden="true" /></span><p className="font-title text-[13px] leading-5 text-on-surface">{b.title}</p></div>
-                                    <p className="font-headline text-[13px] tabular-nums shrink-0 text-on-surface">{b.price === 0 ? 'Free' : `£${b.price}`}</p>
+                                    <p className="font-headline text-[13px] tabular-nums shrink-0 text-on-surface">{b.price === 0 ? 'Free' : `GHS${b.price}`}</p>
                                   </div>
                                 </div>
                               );
@@ -742,7 +742,7 @@ export default function StoreEditor() {
                 </div>
                 <button type="button" onClick={writeBioWithAI} disabled={aiBusy === 'bio'} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {aiBusy === 'bio' ? 'Writing…' : 'Write bio with AI'}
+                  {aiBusy === 'bio' ? 'Writing...' : 'Write bio with AI'}
                 </button>
               </div>
 
@@ -753,7 +753,7 @@ export default function StoreEditor() {
                 </div>
                 <button type="button" onClick={rewriteDescriptions} disabled={aiBusy === 'blocks'} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {aiBusy === 'blocks' ? 'Rewriting…' : 'Rewrite all descriptions'}
+                  {aiBusy === 'blocks' ? 'Rewriting...' : 'Rewrite all descriptions'}
                 </button>
               </div>
 

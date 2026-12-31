@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, Image as ImageIcon, Package, Plus, Trash2, Truck, UploadCloud } from 'lucide-react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
@@ -180,13 +180,13 @@ export default function ProductForm() {
           <div className="flex items-center gap-gutter-sm shrink-0">
             {savedMsg ? <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm"><Check className="h-3.5 w-3.5" aria-hidden="true" />{savedMsg}</span> : null}
             <button type="button" onClick={goBack} className="inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-label-lg hover:bg-surface-container-low">Cancel</button>
-            <button type="button" onClick={() => setConfirmSave(true)} disabled={uploadingImage || uploadingFile} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container disabled:opacity-60">{uploadingImage || uploadingFile ? 'Uploading…' : 'Save'}</button>
+            <button type="button" onClick={() => setConfirmSave(true)} disabled={uploadingImage || uploadingFile} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container disabled:opacity-60">{uploadingImage || uploadingFile ? 'Uploading...' : 'Save'}</button>
           </div>
         </header>
 
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:p-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-6 lg:gap-gutter-xl">
           {error ? <p className="font-body text-body-sm text-error">{error}</p> : null}
-          {loading ? <p className="font-body text-body-sm text-on-surface-variant">Loading product…</p> : (
+          {loading ? <p className="font-body text-body-sm text-on-surface-variant">Loading product...</p> : (
           <form className="rounded-2xl bg-surface-container-lowest border border-outline-variant shadow-sm p-4 sm:p-6 lg:p-gutter-xl flex flex-col gap-6 lg:gap-gutter-xl" onSubmit={(e) => e.preventDefault()}>
             {isDigital ? (
               <section className="flex flex-col gap-gutter-sm">
@@ -195,10 +195,10 @@ export default function ProductForm() {
                   <input type="file" className="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt,.csv,.mp4,.mp3,.mov,.m4a" onChange={onFilePick} disabled={uploadingFile} />
                   <span className="w-12 h-12 rounded-full bg-primary-tint text-on-primary-tint inline-flex items-center justify-center"><UploadCloud className="h-6 w-6" aria-hidden="true" /></span>
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-title text-title-md text-on-surface">{uploadingFile ? 'Uploading file…' : 'Drop your file here'}</span>
+                    <span className="font-title text-title-md text-on-surface">{uploadingFile ? 'Uploading file...' : 'Drop your file here'}</span>
                     <span className="font-body text-body-sm text-on-surface-variant">PDF, DOCX, ZIP, or media up to {MAX_FILE_MB} MB</span>
                   </div>
-                  <span className="mt-1 rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-2 font-label text-label-md text-on-surface hover:bg-surface-container">{uploadingFile ? 'Uploading…' : 'Browse files'}</span>
+                  <span className="mt-1 rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-2 font-label text-label-md text-on-surface hover:bg-surface-container">{uploadingFile ? 'Uploading...' : 'Browse files'}</span>
                 </label>
                 {form.fileName ? (
                   <div className="rounded bg-surface-container-low border border-outline-variant/60 px-gutter-md py-2.5 flex items-center justify-between gap-gutter-md">
@@ -232,7 +232,7 @@ export default function ProductForm() {
                         <p className="font-body text-body-sm">Add photos to show a product preview.</p>
                       </div>
                     )}
-                    {uploadingImage ? <div className="absolute inset-0 bg-surface/60 flex items-center justify-center"><span className="rounded-full bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface shadow-sm">Uploading image…</span></div> : null}
+                    {uploadingImage ? <div className="absolute inset-0 bg-surface/60 flex items-center justify-center"><span className="rounded-full bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface shadow-sm">Uploading image...</span></div> : null}
                     {(form.images || []).length > 1 ? (
                       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1.5 backdrop-blur-sm">
                         {(form.images || []).map((img, i) => (
@@ -253,7 +253,7 @@ export default function ProductForm() {
                     <label className={`aspect-square rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 flex flex-col items-center justify-center gap-2 transition-colors ${uploadingImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-surface-container-low'}`}>
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="hidden" onChange={onImagePick} disabled={uploadingImage} />
                       <ImageIcon className="h-5 w-5 text-on-surface-variant" aria-hidden="true" />
-                      <span className="font-label text-label-sm text-on-surface-variant">{uploadingImage ? 'Uploading…' : 'Add photos'}</span>
+                      <span className="font-label text-label-sm text-on-surface-variant">{uploadingImage ? 'Uploading...' : 'Add photos'}</span>
                     </label>
                   </div>
                   <p className="mt-3 font-body text-label-sm text-on-surface-variant">First image is used as the cover on your public store.</p>
@@ -267,9 +267,9 @@ export default function ProductForm() {
                 <input type="text" value={form.title} onChange={(e) => set({ title: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none" />
               </label>
               <label className="md:col-span-4 flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface">Price (£)</span>
+                <span className="font-label text-label-md text-on-surface">Price (GHS)</span>
                 <div className="flex items-center rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-                  <span className="font-title text-title-md text-on-surface-variant mr-2 select-none">£</span>
+                  <span className="font-title text-title-md text-on-surface-variant mr-2 select-none">GHS</span>
                   <input type="number" min="0" value={form.price} onChange={(e) => set({ price: e.target.value })} className="w-full min-w-0 border-0 bg-transparent p-0 font-title text-title-md text-on-surface tabular-nums focus:ring-0 outline-none" />
                 </div>
               </label>
@@ -296,7 +296,7 @@ export default function ProductForm() {
             {isPhysical ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
                 <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-on-surface">Stock quantity</span><input type="number" min="0" value={form.stock} onChange={(e) => set({ stock: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary outline-none" /></label>
-                <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-on-surface">Delivery fee (£)</span><input type="number" min="0" step="0.01" value={form.deliveryFee} onChange={(e) => set({ deliveryFee: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary outline-none" /></label>
+                <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-on-surface">Delivery fee (GHS)</span><input type="number" min="0" step="0.01" value={form.deliveryFee} onChange={(e) => set({ deliveryFee: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary outline-none" /></label>
                 <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-on-surface">Order status</span><select value={form.status} onChange={(e) => set({ status: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-sm text-on-surface focus:border-primary outline-none"><option value="active">Active</option><option value="draft">Draft</option><option value="out_of_stock">Out of stock</option></select></label>
               </div>
             ) : null}

@@ -60,7 +60,7 @@ export function formatMoney(amount, currency = 'GBP') {
   try {
     return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(n);
   } catch {
-    const symbol = currency === 'GBP' ? '£' : currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '';
+    const symbol = currency === 'GHS' ? 'GHS ' : currency === 'USD' ? '$' : currency === 'EUR' ? '' : '';
     return symbol + n.toFixed(2);
   }
 }
@@ -168,7 +168,7 @@ export function validateBilling(billing) {
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.billingEmail = 'Enter a valid billing email address.';
 
   if (!legalName) errors.legalName = 'Legal name is required.';
-  else if (legalName.length < 2 || legalName.length > 80) errors.legalName = 'Legal name must be 2–80 characters.';
+  else if (legalName.length < 2 || legalName.length > 80) errors.legalName = 'Legal name must be 2-80 characters.';
 
   if (!['individual', 'business'].includes(businessType)) errors.businessType = 'Select a business type.';
   if (!country) errors.country = 'Country is required.';

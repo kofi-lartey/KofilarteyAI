@@ -51,7 +51,7 @@ export default function Pricing() {
               <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">For getting started</h3>
               <p className="mt-2 text-[15px] leading-7 text-muted">Everything you need to launch your first coaching link.</p>
               <div className="mt-7 flex items-end gap-2">
-                <span className="font-display text-5xl font-extrabold tracking-tight text-ink">£0</span>
+                <span className="font-display text-5xl font-extrabold tracking-tight text-ink">GHS0</span>
                 <span className="mb-1.5 text-sm text-muted">/ month</span>
               </div>
               <p className="mt-2 text-[13px] text-muted">+ 5% transaction fee per sale</p>
@@ -86,7 +86,7 @@ export default function Pricing() {
               <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">For growing coaches</h3>
               <p className="mt-2 text-[15px] leading-7 text-muted">Keep 100% of your revenue with professional tools.</p>
               <div className="mt-7 flex items-end gap-2">
-                <span className="font-display text-5xl font-extrabold tracking-tight text-ink">£19</span>
+                <span className="font-display text-5xl font-extrabold tracking-tight text-ink">GHS19</span>
                 <span className="mb-1.5 text-sm text-muted">/ month</span>
               </div>
               <p className="mt-2 text-[13px] font-medium text-emerald-700">0% platform fee — you keep every penny</p>

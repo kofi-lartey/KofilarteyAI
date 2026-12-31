@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, Search, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
@@ -29,8 +29,8 @@ export default function Audience() {
         ...c,
         initials: (c.name || c.email || 'C').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join('') || 'C',
         tint: 'bg-primary-tint text-on-primary-tint',
-        joined: c.joined ? new Date(c.joined).toLocaleDateString() : '—',
-        spent: `£${Number(c.spent || 0).toFixed(2)}`,
+        joined: c.joined ? new Date(c.joined).toLocaleDateString() : '-',
+        spent: `GHS${Number(c.spent || 0).toFixed(2)}`,
       })));
       setLoading(false);
     })();
@@ -60,7 +60,7 @@ export default function Audience() {
         <header className="border-b border-outline-variant/60 bg-surface/85 backdrop-blur-md px-4 sm:px-6 lg:px-gutter-xl py-4 sm:min-h-[5rem] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-gutter-md">
             <h1 className="font-headline text-headline-md text-on-surface">Audience</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">{counts.all} contacts · {counts.opted} opted in</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1 font-label text-label-sm tabular-nums">{counts.all} contacts  ·  {counts.opted} opted in</span>
           </div>
           <div className="flex items-center gap-gutter-sm">
             <Link to="/dashboard/ai/drafts" className="hidden sm:inline-flex items-center justify-center gap-gutter-xs rounded-full border border-primary/30 bg-primary-tint/40 text-on-primary-tint px-gutter-md py-2.5 font-label text-label-lg hover:bg-primary-tint transition-colors"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /><span>Posting ideas</span></Link>
@@ -74,7 +74,7 @@ export default function Audience() {
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0"><span className="font-label text-label-md text-on-surface-variant">Total contacts</span><div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{counts.all}</span></div></div>
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0"><span className="font-label text-label-md text-on-surface-variant">Marketing opted in</span><div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-primary tabular-nums">{counts.opted}</span><span className="font-body text-label-sm text-on-surface-variant tabular-nums">{optedRate}% consent rate</span></div></div>
-            <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0"><span className="font-label text-label-md text-on-surface-variant">Top source</span><div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{items[0]?.source || '—'}</span></div></div>
+            <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0"><span className="font-label text-label-md text-on-surface-variant">Top source</span><div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{items[0]?.source || '-'}</span></div></div>
           </section>
 
           <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
@@ -101,7 +101,7 @@ export default function Audience() {
                 </tbody>
               </table>
             </div>
-            {loading ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading audience…</div> : null}
+            {loading ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">Loading audience...</div> : null}
             {error ? <div className="p-gutter-xl text-center font-body text-body-md text-error">{error}</div> : null}
             {!loading && !error && rows.length === 0 ? <div className="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">No contacts yet.</div> : null}
           </section>

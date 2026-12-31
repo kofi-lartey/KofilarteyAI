@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Edit3, Receipt, Trash2, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -84,16 +84,16 @@ export default function Orders() {
                   <tr key={o._id} className="group hover:bg-surface-container-low/50">
                     <td className="py-gutter-sm font-mono text-mono-md text-on-surface">{String(o._id).slice(-8)}</td>
                     <td className="py-gutter-sm font-body text-body-sm text-on-surface">{o.storeHandle || 'Customer'}</td>
-                    <td className="py-gutter-sm font-body text-body-sm text-on-surface-variant">{o.items?.map(i=>i.title).join(', ') || '—'}</td>
-                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">£{(Number(o.total||0)/100).toFixed(2)}</td>
+                    <td className="py-gutter-sm font-body text-body-sm text-on-surface-variant">{o.items?.map(i=>i.title).join(', ') || '-'}</td>
+                    <td className="py-gutter-sm font-mono text-mono-md text-on-surface">GHS{(Number(o.total||0)/100).toFixed(2)}</td>
                     <td className="py-gutter-sm"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-body text-body-xs ${statusColor(o.status)}`}>{o.status}</span></td>
                     <td className="py-gutter-sm font-mono text-mono-md text-on-surface-variant">{o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ''}</td>
-                    <td className="py-gutter-sm"><span className="font-body text-body-sm text-on-surface-variant">—</span></td>
+                    <td className="py-gutter-sm"><span className="font-body text-body-sm text-on-surface-variant">-</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading orders…</p> : null}
+            {loading ? <p className="p-4 font-body text-body-sm text-on-surface-variant">Loading orders...</p> : null}
             {error ? <p className="p-4 font-body text-body-sm text-error">{error}</p> : null}
             {!loading && !error && items.length === 0 ? <p className="p-4 font-body text-body-sm text-on-surface-variant">No orders yet.</p> : null}
           </div>

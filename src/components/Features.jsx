@@ -52,7 +52,7 @@ function AiVisual() {
         <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-lineSoft bg-surfaceCard px-4 py-3">
           <p className="text-[13px] font-medium text-ink">Your store is ready. I created:</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {['Coach bio', 'CV Template · £29', '1:1 Call · £60', 'Testimonials'].map((chip) => (
+            {['Coach bio', 'CV Template · GHS29', '1:1 Call · GHS60', 'Testimonials'].map((chip) => (
               <span key={chip} className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-violetBrand-700 ring-1 ring-violetBrand-100">
                 {chip}
               </span>
@@ -79,7 +79,7 @@ function BookingVisual() {
       <div className="flex items-start justify-between gap-4 border-b border-lineSoft pb-4">
         <div>
           <p className="text-[13px] font-semibold text-ink">Book a strategy call</p>
-          <p className="mt-1 text-[12px] text-muted">45 min · Video call · <span className="font-medium text-ink">£60</span></p>
+          <p className="mt-1 text-[12px] text-muted">45 min · Video call · <span className="font-medium text-ink">GHS60</span></p>
         </div>
         <span className="rounded-full bg-violetBrand-50 px-2.5 py-1 text-[11px] font-semibold text-violetBrand-700 ring-1 ring-violetBrand-100">Jan 2027</span>
       </div>
@@ -110,7 +110,7 @@ function BookingVisual() {
       </div>
       <div className="mt-4 flex items-center justify-between rounded-xl bg-surfaceCard px-4 py-3 ring-1 ring-lineSoft/70">
         <span className="text-[12px] text-muted">Thu 7 Jan · 14:00</span>
-        <span className="text-[12px] font-semibold text-violetBrand-700">Confirm &amp; pay £60</span>
+        <span className="text-[12px] font-semibold text-violetBrand-700">Confirm &amp; pay GHS60</span>
       </div>
     </div>
   )
@@ -123,7 +123,7 @@ function AnalyticsVisual() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[12px] font-medium text-muted">Revenue this month</p>
-          <p className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">£2,480</p>
+          <p className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">GHS2,480</p>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
           <TrendingUpIcon />

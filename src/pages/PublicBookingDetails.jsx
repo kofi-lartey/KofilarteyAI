@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Calendar, CalendarDays, CheckCircle2, Clock, Copy, Globe, Mail, ShieldCheck, Video, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, CalendarDays, CheckCircle2, Clock, Copy, Globe, Mail, ShieldCheck, Video, X } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createPublicBooking } from '../lib/bookingsApi';
+import { initializeBookingCheckout } from '../lib/paymentsApi';
 
 function Stepper({ step }) {
   const steps = ['Choose a time', 'Your details', 'Confirmation'];
@@ -83,8 +84,42 @@ export default function PublicBookingDetails() {
     if (!booking) return;
     if (!form.name || form.name.trim().length < 2) { setError('Please enter your name.'); return; }
     if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError('Please enter a valid email.'); return; }
+    const amountMinor = Math.round(Number(booking.product?.priceMinor ?? (booking.product?.price != null ? booking.product.price * 100 : (booking.price || 0) * 100)) || 0);
     setSubmitting(true);
     try {
+      if (amountMinor > 0) {
+        const pending = {
+          handle,
+          coachName: booking.product?.coachName || booking.coachName || 'Provider',
+          coachAvatar: booking.product?.coachAvatar || booking.coachAvatar || null,
+          timezone: booking.timezone,
+          selectedDate: booking.selectedDate,
+          selectedTime: booking.selectedTime,
+          endTime: booking.endTime,
+          service: booking.product?.title || booking.service || 'Session',
+          price: amountMinor,
+          duration: booking.product?.durationLabel || booking.duration,
+          startISO: booking.startISO,
+          product: { ...booking.product, priceMinor: amountMinor },
+          customerEmail: form.email.trim(),
+          customerName: form.name.trim(),
+        };
+        try { sessionStorage.setItem('kl:last-booking-pending', JSON.stringify(pending)); } catch {}
+        const r = await initializeBookingCheckout({
+          storeHandle: handle,
+          productId: booking.product?.id,
+          date: booking.startISO,
+          time: booking.selectedTime,
+          name: form.name.trim(),
+          email: form.email.trim(),
+          note: form.note.trim(),
+        });
+        const authUrl = r?.data?.authorizationUrl || r?.authorizationUrl;
+        if (!r.ok || !authUrl) { setError(r.error || 'Could not start Paystack payment.'); setSubmitting(false); return; }
+        window.location.assign(authUrl);
+        return;
+      }
+
       const r = await createPublicBooking({
         storeHandle: handle,
         productId: booking.product?.id,
@@ -106,7 +141,7 @@ export default function PublicBookingDetails() {
         selectedTime: booking.selectedTime,
         endTime: booking.endTime,
         service: booking.product?.title || booking.service || 'Session',
-        price: booking.product?.price ?? booking.price ?? 0,
+        price: amountMinor,
         duration: booking.product?.durationLabel || booking.duration,
         startISO: booking.startISO,
       };
