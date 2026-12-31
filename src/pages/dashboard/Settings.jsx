@@ -220,9 +220,14 @@ export default function Settings() {
       }
       if (b.ok && b.billing && Object.keys(b.billing).length) {
         const nextBilling = { ...loadBilling(), ...b.billing };
-        if (b.billing.plan?.tier) nextBilling.plan = b.billing.plan.tier;
-        if (b.billing.plan?.status) nextBilling.planStatus = b.billing.plan.status;
-        if (b.billing.plan?.activatedAt) nextBilling.planActivatedAt = b.billing.plan.activatedAt;
+        const plan = b.billing.plan || {};
+        if (plan.tier) nextBilling.plan = plan.tier;
+        if (plan.status) nextBilling.planStatus = plan.status;
+        if (plan.activatedAt) nextBilling.planActivatedAt = plan.activatedAt;
+        if (plan.cancelledAt) nextBilling.planCancelledAt = plan.cancelledAt;
+        if (plan.provider) nextBilling.planProvider = plan.provider;
+        if (plan.lastPaidAt) nextBilling.planLastPaidAt = plan.lastPaidAt;
+        if (plan.lastPaymentReference) nextBilling.planLastPaymentReference = plan.lastPaymentReference;
         const merged = saveBilling(nextBilling);
         setBilling(merged);
       }
@@ -244,7 +249,7 @@ export default function Settings() {
   }, [user, store.displayName, billing.billingEmail, billing.legalName]);
 
   useEffect(() => {
-    const ref = searchParams.get('planReference') || searchParams.get('reference');
+    const ref = searchParams.get('planReference') || searchParams.get('reference') || searchParams.get('trxref');
     if (!ref || location.pathname !== '/dashboard/settings/billing') return;
     let on = true;
     (async () => {
@@ -253,9 +258,12 @@ export default function Settings() {
       if (!on) return;
       if (r.ok && (r.data?.verified || r.data?.ok)) {
         const next = { ...loadBilling(), ...(r.data?.billing || {}) };
-        if (r.data?.plan?.tier || r.data?.billing?.plan?.tier) next.plan = r.data?.plan?.tier || r.data?.billing?.plan?.tier;
-        if (r.data?.plan?.status || r.data?.billing?.plan?.status) next.planStatus = r.data?.plan?.status || r.data?.billing?.plan?.status;
-        if (r.data?.plan?.activatedAt || r.data?.billing?.plan?.activatedAt) next.planActivatedAt = r.data?.plan?.activatedAt || r.data?.billing?.plan?.activatedAt;
+        const plan = r.data?.plan || r.data?.billing?.plan || {};
+        if (plan.tier) next.plan = plan.tier;
+        if (plan.status) next.planStatus = plan.status;
+        if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
+        if (plan.lastPaidAt) next.planLastPaidAt = plan.lastPaidAt;
+        if (plan.lastPaymentReference) next.planLastPaymentReference = plan.lastPaymentReference;
         setBilling(saveBilling(next));
         setPlanVerifyState('success');
         flash('Payment confirmed. Paid plan is active.');
@@ -267,6 +275,7 @@ export default function Settings() {
       const url = new URL(window.location.href);
       url.searchParams.delete('planReference');
       url.searchParams.delete('reference');
+      url.searchParams.delete('trxref');
       window.history.replaceState({}, '', url.pathname + (url.search ? `?${url.searchParams.toString()}` : ''));
     })();
     return () => { on = false; };
@@ -414,9 +423,11 @@ export default function Settings() {
       const r = await updateMyPlan('free');
       if (!r.ok) { flashError(r.error || 'Failed to update plan.'); return; }
       const next = { ...billing, ...(r.billing || {}) };
-      if (r.plan?.tier || r.billing?.plan?.tier) next.plan = r.plan?.tier || r.billing?.plan?.tier;
-      if (r.plan?.status || r.billing?.plan?.status) next.planStatus = r.plan?.status || r.billing?.plan?.status;
-      if (r.plan?.activatedAt || r.billing?.plan?.activatedAt) next.planActivatedAt = r.plan?.activatedAt || r.billing?.plan?.activatedAt;
+      const plan = r.plan || r.billing?.plan || {};
+      if (plan.tier) next.plan = plan.tier;
+      if (plan.status) next.planStatus = plan.status;
+      if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
+      if (plan.cancelledAt) next.planCancelledAt = plan.cancelledAt;
       setBilling(saveBilling(next));
       setShowUpgradeConfirm(false);
       flash('Switched to Free plan. A 5% platform fee applies to future sales.');
@@ -728,9 +739,12 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                           <p className="font-headline text-headline-sm text-on-surface mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'Free'}</p>
                           <p className="font-body text-body-sm text-on-surface-variant mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'No 5% platform transaction fee on subsequent successful sales.' : 'A 5% platform transaction fee is deducted from every successful payment.'}</p>
                         </div>
-                        <span className="inline-flex items-center rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm">Active</span>
+                        <span className={`inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ${normalizePlanTier(billing.plan) === 'paid' ? 'bg-primary-tint text-on-primary-tint' : 'bg-surface-container text-on-surface-variant'}`}>{normalizePlanTier(billing.plan) === 'paid' ? 'Paid · Active' : 'Free plan'}</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : '£0'}</span><span className="font-body text-body-sm text-on-surface-variant">{normalizePlanTier(billing.plan) === 'paid' ? '/ month' : '/ month'}</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : '£0'}</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      {normalizePlanTier(billing.plan) === 'paid' && billing.planActivatedAt ? (
+                        <p className="font-body text-label-sm text-on-surface-variant">Activated {new Date(billing.planActivatedAt).toLocaleDateString()}</p>
+                      ) : null}
                       <ul className="flex flex-col gap-2">
                         {(normalizePlanTier(billing.plan) === 'paid'
                           ? ['Everything in Free', 'No 5% platform transaction fee on subsequent sales', 'Priority billing support (manual)']
@@ -765,7 +779,11 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                           </>
                         ) : (
                           <>
-                            <p className="font-body text-body-sm text-on-surface-variant">Paid plan is active. New successful sales will not include the 5% platform transaction fee.</p>
+                            <div className="rounded-md border border-primary/15 bg-primary-tint/20 px-4 py-3 flex flex-col gap-1">
+                              <p className="font-title text-title-sm text-on-surface">Paid plan active</p>
+                              <p className="font-body text-body-sm text-on-surface-variant">The 5% platform transaction fee is removed for subsequent sales.</p>
+                              {billing.planLastPaymentReference ? <p className="font-body text-label-sm text-on-surface-variant">Reference: {billing.planLastPaymentReference}</p> : null}
+                            </div>
                             <button type="button" onClick={() => handlePlanChange('free')} disabled={isUpdatingPlan} className="inline-flex w-fit items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60">{isUpdatingPlan ? 'Updating...' : 'Switch to Free'}</button>
                           </>
                         )}

@@ -52,10 +52,13 @@ export default function PublicProductLanding() {
 
   const isFree = product && (product.type === 'free-download' || Number(product.price) === 0);
   const isBooking = product?.type === 'booking';
+  const isPhysical = product?.type === 'physical';
+  const stock = Number(product?.stock ?? 0);
+  const outOfStock = isPhysical && stock <= 0;
   const currency = store?.currency || 'GBP';
 
   const onBuy = () => {
-    if (!product) return;
+    if (!product || outOfStock) return;
     if (isBooking) {
       navigate(`/store/${handle}/book?product=${product._id}`);
       return;
@@ -137,10 +140,11 @@ export default function PublicProductLanding() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={onBuy} className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-7 py-3.5 font-label text-label-lg hover:bg-primary-container transition-colors shadow-md shadow-primary/15">
-                  <span>{isFree ? 'Get it free' : isBooking ? 'Book this session' : `Buy now — ${priceLabel}`}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <button type="button" onClick={onBuy} disabled={outOfStock} className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-7 py-3.5 font-label text-label-lg hover:bg-primary-container transition-colors shadow-md shadow-primary/15 disabled:opacity-50 disabled:cursor-not-allowed">
+                  <span>{outOfStock ? 'Out of stock' : isFree ? 'Get it free' : isBooking ? 'Book this session' : `Buy now — ${priceLabel}`}</span>
+                  {!outOfStock ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
                 </button>
+                {isPhysical ? <span className="font-body text-body-sm text-on-surface-variant">{outOfStock ? 'This item is currently unavailable.' : `${stock} available`}</span> : null}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
@@ -150,7 +154,7 @@ export default function PublicProductLanding() {
                 </div>
                 <div className="flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
                   <Download className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>{isFree ? 'Instant free access' : 'Instant digital delivery'}</span>
+                  <span>{isFree ? 'Instant free access' : isPhysical ? (outOfStock ? 'Currently out of stock' : `${stock} in stock`) : 'Instant digital delivery'}</span>
                 </div>
               </div>
 
@@ -187,16 +191,18 @@ export default function PublicProductLanding() {
                     <p className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide">{isFree ? 'Price' : 'One-time price'}</p>
                     <p className="font-headline text-headline-lg text-on-surface tabular-nums">{priceLabel}</p>
                   </div>
-                  <button type="button" onClick={onBuy} className="inline-flex items-center gap-2 rounded-full bg-on-surface text-surface px-5 py-3 font-label text-label-md hover:bg-on-surface/90 transition-colors">
-                    <span>{isFree ? 'Get free access' : isBooking ? 'Book now' : 'Buy now'}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <button type="button" onClick={onBuy} disabled={outOfStock} className="inline-flex items-center gap-2 rounded-full bg-on-surface text-surface px-5 py-3 font-label text-label-md hover:bg-on-surface/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span>{outOfStock ? 'Out of stock' : isFree ? 'Get free access' : isBooking ? 'Book now' : 'Buy now'}</span>
+                    {!outOfStock ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
                   </button>
                 </div>
 
                 <div className="mt-6 pt-5 border-t border-outline-variant/60 flex flex-col gap-2.5">
                   {(isBooking
                     ? ['Choose a time that works for you', 'Instant confirmation', 'Calendar invite included']
-                    : ['Instant access after checkout', 'Secure payment', isFree ? 'No credit card required' : 'One-time purchase, no subscription']
+                    : isPhysical
+                      ? [outOfStock ? 'Currently out of stock' : `${stock} available`, 'Secure payment', 'Delivery details collected at checkout']
+                      : ['Instant access after checkout', 'Secure payment', isFree ? 'No credit card required' : 'One-time purchase, no subscription']
                   ).map((t) => (
                     <div key={t} className="flex items-center gap-2.5 font-body text-body-sm text-on-surface-variant">
                       <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />

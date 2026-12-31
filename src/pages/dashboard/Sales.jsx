@@ -3,8 +3,9 @@ import { AlertTriangle, Landmark, Search, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import OrderDetailDrawer from '../../components/dashboard/OrderDetailDrawer';
-import { computeBalance, formatMoney, isFreeTier, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta } from '../../settings/billingStore';
+import { computeBalance, formatMoney, isFreeTier, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta, saveBilling } from '../../settings/billingStore';
 import { listMyStoreOrders } from '../../lib/ordersApi';
+import { getMyBilling } from '../../lib/profileApi';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -42,6 +43,21 @@ export default function Sales() {
       window.removeEventListener('storage', sync);
       window.removeEventListener('kl:billing-updated', sync);
     };
+  }, []);
+
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      const r = await getMyBilling();
+      if (!on || !r.ok || !r.billing) return;
+      const next = { ...loadBilling(), ...r.billing };
+      const plan = r.billing.plan || {};
+      if (plan.tier) next.plan = plan.tier;
+      if (plan.status) next.planStatus = plan.status;
+      if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
+      setBilling(saveBilling(next));
+    })();
+    return () => { on = false; };
   }, []);
 
   useEffect(() => {

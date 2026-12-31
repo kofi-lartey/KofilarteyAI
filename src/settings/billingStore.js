@@ -4,6 +4,10 @@ export const DEFAULT_BILLING = {
   plan: 'free', // free | paid (legacy 'pro' treated as paid)
   planStatus: 'active',
   planActivatedAt: '',
+  planCancelledAt: '',
+  planProvider: '',
+  planLastPaidAt: '',
+  planLastPaymentReference: '',
   billingEmail: '',
   legalName: '',
   businessType: 'individual',
