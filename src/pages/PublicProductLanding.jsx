@@ -224,7 +224,7 @@ export default function PublicProductLanding() {
               <p className="font-body text-label-sm text-on-surface-variant">Creator store</p>
             </div>
           </div>
-          <p className="font-body text-label-sm text-on-surface-variant">Powered by <span className="font-title text-on-surface">kofiLartey</span> · Secure digital delivery</p>
+          <p className="font-body text-label-sm text-on-surface-variant">Powered by <span className="font-title text-on-surface">kofiLartey</span> Â· Secure digital delivery</p>
         </div>
       </footer>
     </div>

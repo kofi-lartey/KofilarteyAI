@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, ExternalLink, Eye, MousePointerClick, PlusCircle, Sparkles, TrendingUp, Video, Wallet } from 'lucide-react';
 import DashboardLayout from '../components/dashboard/DashboardLayout';
 import { apiRequest } from '../lib/api';
+import { getMyStore } from '../lib/profileApi';
 
 const ZERO = { subtitle: 'No data yet.', revenue: '£0', revenueBadge: '0%', revenueSub: '0 orders', views: '0', viewsBadge: '0%', clicks: '0', clicksBadge: '0% CTR', bookings: '0', bookingsBadge: '£0', peak: 'No data yet' };
 
@@ -26,21 +27,24 @@ export default function Dashboard() {
   const [range, setRange] = useState('30d');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [orders, setOrders] = useState([]);
+const [orders, setOrders] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [products, setProducts] = useState([]);
+  const [storeHandle, setStoreHandle] = useState('');
 
   useEffect(() => {
     let on = true;
     (async () => {
       setLoading(true); setError('');
-      const [o, b, p] = await Promise.all([
+      const [o, b, p, s] = await Promise.all([
         apiRequest('/orders/store/mine'),
         apiRequest('/bookings/store/mine'),
         apiRequest('/products/mine'),
+        getMyStore(),
       ]);
       if (!on) return;
-      const errs = [o,b,p].filter(r => !r.ok).map(r => r.error).filter(Boolean);
+      if (s.ok) setStoreHandle(s.handle || '');
+      const errs = [o,b,p,s].filter(r => !r.ok).map(r => r.error).filter(Boolean);
       if (errs.length) setError(errs[0]);
       setOrders(o.items || []);
       setBookings(b.items || []);
@@ -50,7 +54,8 @@ export default function Dashboard() {
     return () => { on = false; };
   }, []);
 
-  const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const storeUrl = storeHandle ? `${window.location.origin}/store/${storeHandle}` : '';
   const d = { ...ZERO, revenue: `£${(revenue/100).toFixed(2)}`, revenueSub: `${orders.length} orders`, bookings: String(bookings.length), bookingsBadge: `${bookings.length}` , subtitle: loading ? 'Loading your store data…' : (error ? `Could not load data: ${error}` : `You have ${orders.length} orders and ${bookings.length} bookings.`) };
 
   return (
@@ -75,9 +80,11 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                <Link to="/" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-outline-variant/80 bg-white text-on-surface px-4 py-3 font-label text-label-md hover:bg-surface-container-low hover:border-primary/20 transition-all shadow-sm">
+{storeUrl ? <Link to={storeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-outline-variant/80 bg-white text-on-surface px-4 py-3 font-label text-label-md hover:bg-surface-container-low hover:border-primary/20 transition-all shadow-sm">
                   <ExternalLink className="h-4 w-4 text-on-surface-variant" aria-hidden="true" /><span>View store</span>
-                </Link>
+                </Link> : <span className="inline-flex items-center justify-center gap-2 rounded-2xl border border-outline-variant/80 bg-white text-on-surface-variant px-4 py-3 font-label text-label-md shadow-sm">
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /><span>View store</span>
+                </span>}
                 <Link to="/dashboard/store-editor" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-on-primary px-5 py-3 font-label text-label-md hover:bg-primary-container transition-all shadow-[0_10px_24px_-10px_rgba(124,58,237,0.55)]">
                   <span>Edit store</span><ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>

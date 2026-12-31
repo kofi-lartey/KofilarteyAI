@@ -11,7 +11,7 @@ const defaults = {
     sellerTypes: ['digital'],
     avatar: '',
     niches: [],
-    links: { linkedin: '', x: '', website: '' },
+    links: { linkedin: '', x: '', website: '', instagram: '', youtube: '', tiktok: '', facebook: '' },
   },
   ai: {
     goal: '',

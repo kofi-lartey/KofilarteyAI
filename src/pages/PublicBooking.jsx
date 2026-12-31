@@ -119,6 +119,7 @@ export default function PublicBooking() {
 
   const tz = (store?.availability?.timezone) || DEFAULT_TIMEZONE;
   const coachName = store?.displayName || store?.name || handle;
+  const coachAvatar = store?.avatar || store?.store?.avatar || null;
   const currency = store?.currency || "GBP";
   const fmtPrice = (p) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency }).format(Number(p || 0) / 100);
 
@@ -147,6 +148,7 @@ export default function PublicBooking() {
           duration: selectedProduct.duration || 60,
           durationLabel: `${selectedProduct.duration || 60} min`,
           coachName,
+          coachAvatar,
         },
         selectedDate: selected.label,
         selectedTime: selected.time,
@@ -156,6 +158,7 @@ export default function PublicBooking() {
         service: selectedProduct.title,
         price,
         coachName,
+        coachAvatar,
       },
     });
   };
@@ -198,10 +201,14 @@ export default function PublicBooking() {
       <header className="sticky top-0 z-30 border-b border-outline-variant/50 bg-[#FCFAFF]/85 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
           <Link to={`/store/${handle}`} className="inline-flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
-            </span>
-            <span className="font-headline text-title-lg text-on-surface tracking-tight">{store.displayName || store.name || handle}</span>
+            {coachAvatar ? (
+              <img src={coachAvatar} alt={coachName} className="w-8 h-8 rounded-lg object-cover border border-outline-variant/60 shadow-sm shrink-0" />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm shrink-0 font-label text-label-sm">
+                {(coachName || handle || 'S').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+              </span>
+            )}
+            <span className="font-headline text-title-lg text-on-surface tracking-tight truncate">{store.displayName || store.name || handle}</span>
           </Link>
           <div className="hidden md:block"><Stepper step={1} /></div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1.5 font-label text-label-sm">
@@ -260,15 +267,19 @@ export default function PublicBooking() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <aside className="lg:col-span-4 rounded-[28px] bg-surface-container-lowest border border-outline-variant/70 shadow-sm p-6 flex flex-col gap-6 lg:sticky lg:top-24">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-title-md shrink-0 shadow-md">
-                  {(coachName || 'S').split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
-                </div>
+                {coachAvatar ? (
+                  <img src={coachAvatar} alt={coachName} className="w-14 h-14 rounded-2xl object-cover border border-outline-variant/60 shrink-0 shadow-md" />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-title-md shrink-0 shadow-md">
+                    {(coachName || 'S').split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <p className="font-title text-title-lg text-on-surface truncate">{coachName}</p>
                     <BadgeCheck className="h-4 w-4 text-primary shrink-0" aria-label="Verified" />
                   </div>
-                  <p className="font-body text-body-sm text-on-surface-variant">{store.store?.bio || 'Service provider'}</p>
+                  <p className="font-body text-body-sm text-on-surface-variant">{store?.bio || store?.store?.bio || 'Service provider'}</p>
                 </div>
               </div>
 
@@ -341,7 +352,7 @@ export default function PublicBooking() {
         </main>
 
       <footer className="py-8 text-center font-label text-label-sm text-on-surface-variant">
-        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> · Secure booking, no account required</span>
+        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> Â· Secure booking, no account required</span>
       </footer>
     </div>
   );

@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, CheckCircle2, Eye, Flag, ShieldAlert, Store, Undo2 
 import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/admin/AdminLayout';
 import TopBar from '../../components/admin/TopBar';
+import { useAuth } from '../../auth/AuthContext';
 
 const REPORTS_KEY = 'kl_admin_reports_v1';
 const MOD_KEY = 'kl_admin_moderation_v1';
@@ -18,6 +19,8 @@ function Pill({ children, tone='neutral' }) {
 }
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
+  const storeUrl = user?.handle ? `${window.location.origin}/store/${user.handle}` : `${window.location.origin}/store/kofi`;
   const [reports, setReports] = useState(() => load(REPORTS_KEY, DEFAULT_REPORTS));
   const [moderation, setModeration] = useState(() => load(MOD_KEY, { suspendedStores: {}, suspendedPages: {}, storeVisible: true }));
   const [notice, setNotice] = useState('');
@@ -137,7 +140,7 @@ export default function AdminDashboard() {
                 <p className="font-title text-title-md text-on-surface">kofiLartey.com/kofi</p>
                 <p className="font-body text-body-sm text-on-surface-variant mt-1">{moderation.storeVisible ? 'Visible to buyers (demo).' : 'Suspended by admin (demo/local state).'}</p>
                 <div className="mt-3 flex items-center gap-2">
-                  <Link to="/store/kofi" className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:underline"><Eye className="h-3.5 w-3.5" aria-hidden="true" />View store</Link>
+                  <Link to={storeUrl} className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:underline"><Eye className="h-3.5 w-3.5" aria-hidden="true" />View store</Link>
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-2">

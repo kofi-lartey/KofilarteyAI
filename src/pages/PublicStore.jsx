@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Calendar, Download, ExternalLink, Globe, Mail, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Calendar, Camera, Download, ExternalLink, Globe, Link2, Mail, MessageCircle, Music2, Phone, Play, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import { toRichTextHtml } from '../lib/richText';
 import CartDrawer from '../components/store/CartDrawer';
 import { addToCart, cartCount, loadCart } from '../store/cartStore';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -86,7 +87,26 @@ export default function PublicStore() {
 
   const name = store?.displayName || store?.name || 'Your store';
   const storeHandle = store?.handle || handle || '';
+  const headline = store?.headline || '';
+  const subheadline = store?.subheadline || '';
   const bio = store?.bio || 'Welcome to my store.';
+  const about = store?.about || '';
+  const socials = store?.socials || {};
+  const contactEmail = store?.contactEmail || '';
+  const contactPhone = store?.contactPhone || '';
+  const whatsapp = store?.whatsapp || '';
+  const socialLinks = [
+    socials.website ? { label: 'Website', href: socials.website.startsWith('http') ? socials.website : `https://${socials.website}`, Icon: Globe } : null,
+    socials.instagram ? { label: 'Instagram', href: socials.instagram.startsWith('http') ? socials.instagram : `https://instagram.com/${socials.instagram.replace(/^@/, '')}`, Icon: Camera } : null,
+    socials.x ? { label: 'X', href: socials.x.startsWith('http') ? socials.x : `https://x.com/${socials.x.replace(/^@/, '')}`, Icon: Globe } : null,
+    socials.facebook ? { label: 'Facebook', href: socials.facebook.startsWith('http') ? socials.facebook : `https://facebook.com/${socials.facebook.replace(/^@/, '')}`, Icon: Globe } : null,
+    socials.linkedin ? { label: 'LinkedIn', href: socials.linkedin.startsWith('http') ? socials.linkedin : `https://${socials.linkedin}`, Icon: Link2 } : null,
+    socials.youtube ? { label: 'YouTube', href: socials.youtube.startsWith('http') ? socials.youtube : `https://${socials.youtube}`, Icon: Play } : null,
+    socials.tiktok ? { label: 'TikTok', href: socials.tiktok.startsWith('http') ? socials.tiktok : `https://tiktok.com/@${socials.tiktok.replace(/^@/, '')}`, Icon: Music2 } : null,
+    contactEmail ? { label: 'Email', href: `mailto:${contactEmail}`, Icon: Mail } : null,
+    whatsapp ? { label: 'WhatsApp', href: whatsapp.startsWith('http') ? whatsapp : `https://wa.me/${whatsapp.replace(/[^\d+]/g, '')}`, Icon: MessageCircle } : null,
+    contactPhone && !whatsapp ? { label: 'Phone', href: `tel:${contactPhone.replace(/\s+/g, '')}`, Icon: Phone } : null,
+  ].filter(Boolean);
   const storePath = `/store/${storeHandle}`;
   const storeUrl = `${window.location.origin}/${storeHandle}`;
   const storeLabel = `kofiLartey.com/${storeHandle}`;
@@ -173,7 +193,23 @@ export default function PublicStore() {
                 <div className="flex flex-col gap-2 min-w-0">
                   <p className="font-label text-label-md text-primary tracking-wide uppercase">Creator store</p>
                   <h1 className="font-display text-[40px] leading-[46px] sm:text-display-lg text-on-surface tracking-tight">{name}</h1>
-                  <p className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">{bio}</p>
+                  {headline ? <p className="font-title text-title-lg text-on-surface/85">{headline}</p> : null}
+                  {subheadline ? <p className="font-body text-body-md text-on-surface-variant max-w-2xl">{subheadline}</p> : null}
+                  <div
+                    className="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_a]:text-primary [&_a]:underline [&_strong]:font-semibold [&_p]:mb-2 [&_p:last-child]:mb-0"
+                    dangerouslySetInnerHTML={{ __html: toRichTextHtml(bio) }}
+                  />
+                  {about ? <p className="font-body text-body-md text-on-surface-variant max-w-2xl whitespace-pre-line">{about}</p> : null}
+                  {socialLinks.length ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {socialLinks.map(({ label, href, Icon }) => (
+                        <a key={label} href={href} target={href.startsWith('mailto:') || href.startsWith('tel:') ? undefined : '_blank'} rel={href.startsWith('mailto:') || href.startsWith('tel:') ? undefined : 'noreferrer'} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container-low hover:border-primary/20 transition-colors">
+                          <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                          <span>{label}</span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -336,9 +372,9 @@ export default function PublicStore() {
             <p className="font-body text-body-sm text-on-surface-variant">Helping professionals grow with confidence.</p>
           </div>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="flex items-center gap-2">
-              {[{ Icon: Globe, label: 'Website' }, { Icon: Mail, label: 'Email' }].map(({ Icon, label }) => (
-                <button key={label} type="button" aria-label={label} className="w-10 h-10 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:border-primary/30 hover:bg-primary-tint/30 inline-flex items-center justify-center transition-colors"><Icon className="h-4 w-4" aria-hidden="true" /></button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {(socialLinks.length ? socialLinks : [{ label: 'Website', href: storeUrl, Icon: Globe }, ...(contactEmail ? [{ label: 'Email', href: `mailto:${contactEmail}`, Icon: Mail }] : [])]).slice(0, 6).map(({ Icon, label, href }) => (
+                <a key={label} href={href} target={href.startsWith('mailto:') || href.startsWith('tel:') ? undefined : '_blank'} rel={href.startsWith('mailto:') || href.startsWith('tel:') ? undefined : 'noreferrer'} aria-label={label} className="w-10 h-10 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:border-primary/30 hover:bg-primary-tint/30 inline-flex items-center justify-center transition-colors"><Icon className="h-4 w-4" aria-hidden="true" /></a>
               ))}
             </div>
             <p className="font-body text-label-sm text-on-surface-variant">Powered by <span className="font-title text-on-surface">kofiLartey</span></p>

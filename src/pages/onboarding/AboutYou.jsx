@@ -170,17 +170,21 @@ export default function AboutYou() {
             <section className="flex flex-col gap-4 border-t border-lineSoft pt-6">
               <div>
                 <span className="font-label text-[13px] font-semibold text-ink">Social links</span>
-                <p className="mt-1 text-[13px] text-muted">Optional, but great for credibility.</p>
+                <p className="mt-1 text-[13px] text-muted">Optional, but great for credibility. These are imported into your public store profile.</p>
               </div>
               <div className="flex flex-col gap-3">
                 {[
                   { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://linkedin.com/in/yourname' },
                   { key: 'x', label: 'X / Twitter', placeholder: 'https://x.com/yourname' },
+                  { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yourname' },
+                  { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@yourname' },
+                  { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@yourname' },
                   { key: 'website', label: 'Website', placeholder: 'https://yourwebsite.com' },
+                  { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/yourpage' },
                 ].map((field) => (
                   <label key={field.key} className="group flex items-center gap-3 rounded-xl border border-lineInput bg-white/80 px-4 py-3 shadow-[inset_0_1px_2px_rgba(17,17,24,0.02)] transition-all focus-within:border-violetBrand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-violetBrand-100">
                     <span className="w-24 shrink-0 font-label text-[13px] font-medium text-muted">{field.label}</span>
-                    <input type="url" value={p.links[field.key]} onChange={(e) => setLink(field.key, e.target.value)} placeholder={field.placeholder} className="w-full min-w-0 border-0 bg-transparent p-0 font-body text-[14px] text-ink placeholder:text-muted/50 focus:outline-none focus:ring-0" />
+                    <input type="url" value={p.links[field.key] || ''} onChange={(e) => setLink(field.key, e.target.value)} placeholder={field.placeholder} className="w-full min-w-0 border-0 bg-transparent p-0 font-body text-[14px] text-ink placeholder:text-muted/50 focus:outline-none focus:ring-0" />
                   </label>
                 ))}
               </div>

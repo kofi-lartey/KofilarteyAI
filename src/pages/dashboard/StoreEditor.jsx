@@ -416,6 +416,7 @@ export default function StoreEditor() {
     if (confirm?.type === 'publish') {
       const r = await updateMyStore({ isPublic: true });
       if (!r.ok) { setError(r.error || 'Failed to publish store.'); setConfirm(null); return; }
+      await load();
       setStore((s) => ({ ...s, isPublic: true }));
       setPublishOpen(true);
       setConfirm(null);
@@ -762,7 +763,7 @@ export default function StoreEditor() {
           </div>
         </div>
       ) : null}
-      <PublishSuccessModal open={publishOpen} onClose={() => setPublishOpen(false)} />
+      <PublishSuccessModal open={publishOpen} onClose={() => setPublishOpen(false)} storeUrl={storeUrl} />
       <ConfirmModal open={!!confirm} title={confirm?.title || ''} message={confirm?.message || ''} confirmLabel={confirm?.confirmLabel} onConfirm={runConfirm} onClose={() => setConfirm(null)} />
     </DashboardLayout>
   );

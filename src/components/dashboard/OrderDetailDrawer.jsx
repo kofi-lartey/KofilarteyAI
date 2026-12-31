@@ -1,4 +1,4 @@
-ï»¿import { AlertTriangle, CheckCircle2, FileText, Send, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileText, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatMoney, isPayoutReady, payoutStatusMeta } from '../../settings/billingStore';
 import ConfirmModal from '../ui/ConfirmModal';
@@ -53,7 +53,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <span className="w-11 h-11 rounded bg-primary-tint text-on-primary-tint inline-flex items-center justify-center shrink-0"><FileText className="h-5 w-5" aria-hidden="true" /></span>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="font-title text-title-md text-on-surface">{order.product}</span>
-                    <span className="font-body text-body-sm text-on-surface-variant">Paid download Ã‚· PDF &amp; DOCX Ã‚· 2 of 5 downloads used</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">Paid download - PDF &amp; DOCX - 2 of 5 downloads used</span>
                   </div>
                 </div>
                 <div className="pt-gutter-sm border-t border-outline-variant/60 flex flex-col gap-1.5 font-body text-body-sm tabular-nums">

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import RichTextEditor from '../../components/ui/RichTextEditor';
 import { useAuth } from '../../auth/AuthContext';
 import {
   formatMoney,
@@ -36,6 +37,7 @@ import {
 } from '../../settings/billingStore';
 import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, 
 getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
+import { rewriteText } from '../../lib/aiApi';
 import { uploadImage } from '../../lib/uploadsApi';
 
 const TABS = [
@@ -120,13 +122,22 @@ export default function Settings() {
   const [tab, setTab] = useState('profile');
   const [saved, setSaved] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [aiBusy, setAiBusy] = useState('');
+  const [aiMenuOpen, setAiMenuOpen] = useState(false);
 
   const [store, setStore] = useState(() => load(STORE_KEY, {
     displayName: '',
     handle: '',
+    headline: '',
+    subheadline: '',
     bio: '',
+    about: '',
     website: '',
     accent: 'Violet',
+    contactEmail: '',
+    contactPhone: '',
+    whatsapp: '',
+    socials: { instagram: '', x: '', facebook: '', linkedin: '', youtube: '', tiktok: '', website: '' },
   }));
 
   const [prefs, setPrefs] = useState(() => load(PREFS_KEY, {
@@ -175,7 +186,29 @@ export default function Settings() {
       const [s, b, p] = await Promise.all([getMyStore(), getMyBilling(), getMyPreferences()]);
       if (!on) return;
       if (s.ok) {
-        const next = { displayName: s.store?.displayName || s.name || '', handle: s.handle || '', bio: s.store?.bio || '', website: s.store?.website || /store/ + (s.handle || ''), accent: s.store?.accent || 'Violet' };
+        const st = s.store || {};
+        const next = {
+          displayName: st.displayName || s.name || '',
+          handle: s.handle || '',
+          headline: st.headline || '',
+          subheadline: st.subheadline || '',
+          bio: st.bio || '',
+          about: st.about || '',
+          website: st.socials?.website || st.website || '',
+          accent: st.accent || 'Violet',
+          contactEmail: st.contactEmail || '',
+          contactPhone: st.contactPhone || '',
+          whatsapp: st.whatsapp || '',
+          socials: {
+            instagram: st.socials?.instagram || '',
+            x: st.socials?.x || '',
+            facebook: st.socials?.facebook || '',
+            linkedin: st.socials?.linkedin || '',
+            youtube: st.socials?.youtube || '',
+            tiktok: st.socials?.tiktok || '',
+            website: st.socials?.website || st.website || '',
+          },
+        };
         setStore((cur) => ({ ...cur, ...next }));
         save(STORE_KEY, { ...load(STORE_KEY, {}), ...next });
       }
@@ -210,10 +243,96 @@ export default function Settings() {
 
   const handleSaveStore = async () => {
     save(STORE_KEY, store);
-    const r = await updateMyStore({ displayName: store.displayName, bio: store.bio, accent: store.accent, website: store.website });
+    const payload = {
+      displayName: store.displayName,
+      headline: store.headline,
+      subheadline: store.subheadline,
+      bio: store.bio,
+      about: store.about,
+      accent: store.accent,
+      contactEmail: store.contactEmail,
+      contactPhone: store.contactPhone,
+      whatsapp: store.whatsapp,
+      socials: {
+        instagram: store.socials?.instagram || '',
+        x: store.socials?.x || '',
+        facebook: store.socials?.facebook || '',
+        linkedin: store.socials?.linkedin || '',
+        youtube: store.socials?.youtube || '',
+        tiktok: store.socials?.tiktok || '',
+        website: store.socials?.website || store.website || '',
+      },
+    };
+    const r = await updateMyStore(payload);
     if (!r.ok) { flashError(r.error || 'Failed to save store settings.'); return; }
     if (store.displayName && store.displayName !== user?.name) await updateMyProfile({ name: store.displayName });
     flash('Settings saved.');
+  };
+
+  const buildAIContext = () => [
+    `Store name: ${store.displayName || user?.name || ''}`,
+    `Headline: ${store.headline || ''}`,
+    `Subheadline: ${store.subheadline || ''}`,
+    `Handle: ${store.handle || ''}`,
+    `Current bio: ${store.bio || ''}`,
+    `Current about: ${store.about || ''}`,
+    `Contact email: ${store.contactEmail || ''}`,
+    `Phone/WhatsApp: ${store.contactPhone || store.whatsapp || ''}`,
+    `Website: ${store.socials?.website || store.website || ''}`,
+    `Instagram: ${store.socials?.instagram || ''}`,
+    `X: ${store.socials?.x || ''}`,
+    `Facebook: ${store.socials?.facebook || ''}`,
+    `LinkedIn: ${store.socials?.linkedin || ''}`,
+    `YouTube: ${store.socials?.youtube || ''}`,
+    `TikTok: ${store.socials?.tiktok || ''}`,
+  ].join('\n');
+
+  const runAI = async (prompt) => {
+    const r = await rewriteText({ prompt, context: buildAIContext() });
+    return (r && (r.text || r.data?.text) || '').trim();
+  };
+
+  const generateProfileWithAI = async (target) => {
+    if (aiBusy) return;
+    setAiMenuOpen(false);
+    setAiBusy(target);
+    setSaveError('');
+    try {
+      if (target === 'subheadline') {
+        const text = await runAI('Write one short public-store subheadline (max 18 words). It should support the headline and make the offer clear. Return only the subheadline text.');
+        if (!text) { flashError('AI returned an empty subheadline.'); return; }
+        setStore((s) => ({ ...s, subheadline: text.replace(/^subheadline:\\s*/i, '').trim() }));
+        flash('Subheadline drafted with AI. Review and save.');
+      } else if (target === 'about') {
+        const text = await runAI('Write a public store About section in 2-4 short sentences. Friendly, clear, trustworthy. Use the provided store details; do not invent fake credentials or contact details. Return only the about text.');
+        if (!text) { flashError('AI returned an empty about section.'); return; }
+        setStore((s) => ({ ...s, about: text.replace(/^about:\\s*/i, '').trim() }));
+        flash('About drafted with AI. Review and save.');
+      } else if (target === 'bio') {
+        const text = await runAI('Write a public store biography in this exact structure with short sections and line breaks:\nAbout: (2-3 sentences)\nWhy buy from us: (3 bullet points)\nContact: (one short line inviting contact; do not invent fake details). Use the provided store details and social/contact info if present. Return only the bio text.');
+        if (!text) { flashError('AI returned an empty bio.'); return; }
+        setStore((s) => ({ ...s, bio: text }));
+        flash('Biography drafted with AI. Review and save.');
+      } else if (target === 'all') {
+        const [subheadline, bio, about] = await Promise.all([
+          runAI('Write one short public-store subheadline (max 18 words). It should support the headline and make the offer clear. Return only the subheadline text.'),
+          runAI('Write a public store biography in this exact structure with short sections and line breaks:\nAbout: (2-3 sentences)\nWhy buy from us: (3 bullet points)\nContact: (one short line inviting contact; do not invent fake details). Use the provided store details and social/contact info if present. Return only the bio text.'),
+          runAI('Write a public store About section in 2-4 short sentences. Friendly, clear, trustworthy. Use the provided store details; do not invent fake credentials or contact details. Return only the about text.'),
+        ]);
+        if (!subheadline && !bio && !about) { flashError('AI returned empty content.'); return; }
+        setStore((s) => ({
+          ...s,
+          subheadline: (subheadline || s.subheadline).replace(/^subheadline:\\s*/i, '').trim(),
+          bio: bio || s.bio,
+          about: (about || s.about).replace(/^about:\\s*/i, '').trim(),
+        }));
+        flash('Profile fields drafted with AI. Review and save.');
+      }
+    } catch {
+      flashError('Could not generate profile content with AI.');
+    } finally {
+      setAiBusy('');
+    }
   };
   const handleSavePrefs = async () => {
     save(PREFS_KEY, prefs);
@@ -283,7 +402,8 @@ export default function Settings() {
   const payoutMeta = payoutStatusMeta(billing.payout?.status);
   const fromSales = searchParams.get('from') === 'sales';
 
-  const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
+const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
+  const publicStoreUrl = store.handle ? `${window.location.origin}/store/${store.handle}` : '';
 
   return (
     <DashboardLayout>
@@ -300,7 +420,7 @@ export default function Settings() {
           <div className="flex flex-wrap items-center gap-3">
             {saved ? <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint text-on-primary-tint px-3 py-1.5 font-label text-label-sm"><Check className="h-3.5 w-3.5" aria-hidden="true" />{saved}</span> : null}
             {saveError ? <span className="inline-flex items-center gap-1.5 rounded-full bg-coral-tint text-on-coral-tint px-3 py-1.5 font-label text-label-sm"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{saveError}</span> : null}
-            <a href="/store/kofi" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
+            <a href={publicStoreUrl || '#'} target="_blank" rel="noreferrer" aria-disabled={!publicStoreUrl} onClick={(e) => { if (!publicStoreUrl) e.preventDefault(); }} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               View store
             </a>
@@ -380,9 +500,56 @@ export default function Settings() {
                       <Input value={user?.email || ''} readOnly className="bg-surface-container-low text-on-surface-variant cursor-not-allowed" />
                     </Field>
                     <div className="md:col-span-2">
-                      <Field label="Bio" hint="A short intro that builds trust with buyers.">
-                        <Textarea rows={4} value={store.bio} onChange={(e) => setStore({ ...store, bio: e.target.value })} placeholder="Tell people what you help them achieve..." />
+                      <Field label="Headline" hint="A short line under your name.">
+                        <Input value={store.headline || ''} onChange={(e) => setStore({ ...store, headline: e.target.value })} placeholder="What you help people achieve" />
                       </Field>
+                    </div>
+                    <div className="md:col-span-2">
+                      <Field label="Subheadline" hint="Optional supporting line shown under the headline.">
+                        <Input value={store.subheadline || ''} onChange={(e) => setStore({ ...store, subheadline: e.target.value })} placeholder="Small-batch, ethically sourced skincare for simple daily routines." />
+                      </Field>
+                    </div>
+                    <div className="md:col-span-2">
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <div>
+                          <span className="font-label text-label-md text-on-surface">Biography</span>
+                          <p className="font-body text-label-sm text-on-surface-variant mt-1">Use the editor for bullets, bold text, and links. This appears on your public store.</p>
+                        </div>
+                        <div className="relative shrink-0">
+                          <button type="button" onClick={() => setAiMenuOpen((v) => !v)} disabled={!!aiBusy} className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-tint/50 px-4 py-2 font-label text-label-sm text-on-primary-tint hover:bg-primary-tint transition-colors disabled:opacity-60">
+                            <Sparkles className="h-4 w-4" aria-hidden="true" />
+                            {aiBusy ? 'Generating...' : 'Generate with AI'}
+                          </button>
+                          {aiMenuOpen && !aiBusy ? (
+                            <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg p-1.5 z-20">
+                              <p className="px-3 py-2 font-label text-label-sm text-on-surface-variant">What should AI generate?</p>
+                              <button type="button" onClick={() => generateProfileWithAI('subheadline')} className="w-full text-left rounded-lg px-3 py-2 font-body text-body-sm text-on-surface hover:bg-surface-container-low">Subheadline</button>
+                              <button type="button" onClick={() => generateProfileWithAI('bio')} className="w-full text-left rounded-lg px-3 py-2 font-body text-body-sm text-on-surface hover:bg-surface-container-low">Biography</button>
+                              <button type="button" onClick={() => generateProfileWithAI('about')} className="w-full text-left rounded-lg px-3 py-2 font-body text-body-sm text-on-surface hover:bg-surface-container-low">About</button>
+                              <div className="my-1 border-t border-outline-variant/60" />
+                              <button type="button" onClick={() => generateProfileWithAI('all')} className="w-full text-left rounded-lg px-3 py-2 font-body text-body-sm text-primary hover:bg-primary-tint/40">Generate all</button>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                      <RichTextEditor
+                        value={store.bio || ''}
+                        onChange={(html) => setStore({ ...store, bio: html })}
+                        placeholder={"About: I make calming essentials for busy schedules.\n\nWhy buy from us:\n- Small-batch quality\n- Ethical ingredients\n- Minimalist packaging"}
+                        minHeight={220}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Field label="About" hint="Optional longer about section (plain text).">
+                        <textarea value={store.about || ''} onChange={(e) => setStore({ ...store, about: e.target.value })} rows={4} placeholder="More about your story, values, or what customers can expect." className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-on-surface outline-none transition-colors focus:border-primary resize-y" />
+                      </Field>
+                    </div>
+                    <div className="md:col-span-2 rounded-xl border border-outline-variant/60 bg-surface-container-low/30 p-4">
+                      <p className="font-title text-title-sm text-on-surface">Bio preview</p>
+                      <div
+                        className="mt-3 font-body text-body-sm text-on-surface-variant leading-7 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_a]:text-primary [&_a]:underline [&_strong]:font-semibold"
+                        dangerouslySetInnerHTML={{ __html: store.bio?.trim() ? store.bio : 'Your bio preview will appear here.' }}
+                      />
                     </div>
                   </div>
                   <div className="px-6 py-4 bg-surface-container-low/40 border-t border-outline-variant/60 flex items-center justify-end gap-3">
@@ -404,9 +571,25 @@ export default function Settings() {
                       <Field label="Website / store link">
                         <div className="relative">
                           <Globe className="h-4 w-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                          <Input value={store.website} onChange={(e) => setStore({ ...store, website: e.target.value })} className="pl-10" placeholder="https://..." />
+                          <Input value={store.socials?.website || store.website || ''} onChange={(e) => setStore({ ...store, website: e.target.value, socials: { ...(store.socials || {}), website: e.target.value } })} className="pl-10" placeholder="https://..." />
                         </div>
                       </Field>
+
+                      <div className="md:col-span-2 pt-2 border-t border-outline-variant/50">
+                        <p className="font-title text-title-md text-on-surface">Contact & social links</p>
+                        <p className="font-body text-body-sm text-on-surface-variant mt-1">Shown on your public store so buyers can reach you.</p>
+                      </div>
+
+                      <Field label="Contact email"><Input value={store.contactEmail || ''} onChange={(e) => setStore({ ...store, contactEmail: e.target.value })} placeholder="you@example.com" /></Field>
+                      <Field label="Phone / WhatsApp"><Input value={store.contactPhone || ''} onChange={(e) => setStore({ ...store, contactPhone: e.target.value })} placeholder="+233..." /></Field>
+                      <Field label="WhatsApp link or number"><Input value={store.whatsapp || ''} onChange={(e) => setStore({ ...store, whatsapp: e.target.value })} placeholder="https://wa.me/..." /></Field>
+                      <Field label="Instagram"><Input value={store.socials?.instagram || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), instagram: e.target.value } })} placeholder="https://instagram.com/yourhandle" /></Field>
+                      <Field label="X (Twitter)"><Input value={store.socials?.x || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), x: e.target.value } })} placeholder="https://x.com/yourhandle" /></Field>
+                      <Field label="Facebook"><Input value={store.socials?.facebook || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), facebook: e.target.value } })} placeholder="https://facebook.com/yourpage" /></Field>
+                      <Field label="LinkedIn"><Input value={store.socials?.linkedin || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), linkedin: e.target.value } })} placeholder="https://linkedin.com/in/..." /></Field>
+                      <Field label="YouTube"><Input value={store.socials?.youtube || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), youtube: e.target.value } })} placeholder="https://youtube.com/@..." /></Field>
+                      <Field label="TikTok"><Input value={store.socials?.tiktok || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), tiktok: e.target.value } })} placeholder="https://tiktok.com/@..." /></Field>
+
                       <div className="md:col-span-2">
                         <Field label="Brand accent" hint="Used for highlights across your public store (visual preference).">
                           <div className="flex flex-wrap gap-2">
@@ -458,7 +641,7 @@ export default function Settings() {
                         </div>
                         <span className="inline-flex items-center rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm">Active</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">Â£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
                       <ul className="flex flex-col gap-2">
                         {['Public store page', 'Digital products & bookings', 'Order tracking', 'AI content suggestions'].map((f) => (
                           <li key={f} className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant"><Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{f}</li>

@@ -34,6 +34,7 @@ export default function BookingAvailability() {
   const [buffer, setBuffer] = useState('15 minutes');
   const [notice, setNotice] = useState('24 hours before call');
   const [timezone, setTimezone] = useState('Europe/London');
+  const [handle, setHandle] = useState('');
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,7 @@ export default function BookingAvailability() {
         const r = await getMyStore();
         if (!on) return;
         if (r.ok) {
+          setHandle(r.data?.handle || r.handle || '');
           const av = r.data?.store?.availability || r.data?.availability;
           if (av) {
             setTimezone(av.timezone || 'Europe/London');
@@ -100,7 +102,7 @@ export default function BookingAvailability() {
             </span>
           </div>
           <div className="flex items-center gap-gutter-sm shrink-0">
-            <Link to="/dashboard/store-editor" className="inline-flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-label-lg hover:bg-surface-container-low">Preview booking page</Link>
+            <Link to={handle ? `/store/${handle}/book` : '/dashboard/store-editor'} target={handle ? '_blank' : undefined} className="inline-flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-label-lg hover:bg-surface-container-low">Preview booking page</Link>
             <button type="button" onClick={save} disabled={saving} className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container disabled:opacity-60">{saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}</button>
           </div>
         </header>
