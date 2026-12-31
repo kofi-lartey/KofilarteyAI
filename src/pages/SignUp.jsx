@@ -22,9 +22,9 @@ function validateHandle(value) {
     return { state: 'invalid', message: 'Use 3–30 characters: letters, numbers, hyphens, or underscores.' };
   }
   if (TAKEN_HANDLES.has(value)) {
-    return { state: 'taken', message: `kofilartey.com/${value} is already taken.` };
+    return { state: 'taken', message: `${window.location.origin}/store/${value} is already taken.` };
   }
-  return { state: 'available', message: `kofilartey.com/${value} is available.` };
+  return { state: 'available', message: `${window.location.origin}/store/${value} is available.` };
 }
 
 function passwordStrength(password) {

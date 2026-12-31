@@ -397,7 +397,7 @@ export default function StoreEditor() {
   ]), [blocks, liveBlocks, store.isPublic]);
 
   const storeUrl = store.handle ? `${window.location.origin}/store/${store.handle}` : '';
-  const storeLabel = store.handle ? `kofiLartey.com/store/${store.handle}` : 'your-store-link';
+  const storeLabel = storeUrl ? storeUrl.replace(/^https?:\/\//, '') : 'your-store-link';
 
   const handleToggle = async (id) => {
     const block = blocks.find((b) => b.id === id);

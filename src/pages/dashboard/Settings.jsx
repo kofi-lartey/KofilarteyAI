@@ -38,6 +38,7 @@ import {
 import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, 
 getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
 import { rewriteText } from '../../lib/aiApi';
+import { ACCENT_OPTIONS, getAccentStyle } from '../../lib/storeAccent';
 import { uploadImage } from '../../lib/uploadsApi';
 
 const TABS = [
@@ -404,6 +405,7 @@ export default function Settings() {
 
 const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
   const publicStoreUrl = store.handle ? `${window.location.origin}/store/${store.handle}` : '';
+  const publicStoreLabel = publicStoreUrl ? publicStoreUrl.replace(/^https?:\/\//, '') : '';
 
   return (
     <DashboardLayout>
@@ -591,11 +593,28 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                       <Field label="TikTok"><Input value={store.socials?.tiktok || ''} onChange={(e) => setStore({ ...store, socials: { ...(store.socials || {}), tiktok: e.target.value } })} placeholder="https://tiktok.com/@..." /></Field>
 
                       <div className="md:col-span-2">
-                        <Field label="Brand accent" hint="Used for highlights across your public store (visual preference).">
-                          <div className="flex flex-wrap gap-2">
-                            {['Violet', 'Indigo', 'Rose', 'Emerald'].map((c) => (
-                              <button key={c} type="button" onClick={() => setStore({ ...store, accent: c })} className={`rounded-full px-4 py-2 font-label text-label-md border transition-colors ${store.accent === c ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:text-on-surface'}`}>{c}</button>
-                            ))}
+                        <Field label="Brand accent" hint="Pick a color or gradient. Click Save store settings to apply it to your public store.">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                            {ACCENT_OPTIONS.map((c) => {
+                              const active = (store.accent || 'Violet') === c.key;
+                              return (
+                                <button key={c.key} type="button" onClick={() => setStore({ ...store, accent: c.key })} className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all ${active ? 'border-primary bg-primary-tint/30 ring-1 ring-primary/30' : 'border-outline-variant bg-surface-container-lowest hover:border-primary/25 hover:bg-surface-container-low'}`}>
+                                  <span className={`w-8 h-8 rounded-full shrink-0 ${c.swatch} ring-1 ring-black/10`} aria-hidden="true" />
+                                  <span className="min-w-0">
+                                    <span className={`block font-label text-label-md ${active ? 'text-on-surface' : 'text-on-surface-variant group-hover:text-on-surface'}`}>{c.label}</span>
+                                    {active ? <span className="block font-body text-[11px] text-primary">Selected</span> : null}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="mt-4 rounded-xl border border-outline-variant/60 bg-surface-container-low/30 p-4">
+                            <p className="font-label text-label-sm text-on-surface-variant mb-2">Preview</p>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span className={`inline-flex items-center rounded-full px-4 py-2 font-label text-label-md ${getAccentStyle(store.accent || 'Violet').btn}`}>Shop now</span>
+                              <span className={`inline-flex items-center rounded-full border px-3 py-1.5 font-label text-label-sm ${getAccentStyle(store.accent || 'Violet').badge}`}>Brand accent</span>
+                              <span className={`w-10 h-10 rounded-xl inline-flex items-center justify-center ${getAccentStyle(store.accent || 'Violet').icon}`}><span className="w-2.5 h-2.5 rounded-full bg-current" /></span>
+                            </div>
                           </div>
                         </Field>
                       </div>

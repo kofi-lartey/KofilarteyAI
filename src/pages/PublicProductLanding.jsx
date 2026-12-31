@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Download, Mail, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { getPublicProduct } from '../lib/productsApi';
 import { getPublicStore } from '../lib/profileApi';
+import ProductReviews from '../components/store/ProductReviews';
 
 function formatMoney(pence, currency = 'GBP') {
   return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(pence || 0) / 100);
@@ -206,6 +207,8 @@ export default function PublicProductLanding() {
               </div>
             </div>
           </div>
+
+          <ProductReviews productId={product._id || product.id} storeHandle={handle} />
         </section>
       </main>
 
