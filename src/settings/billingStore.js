@@ -1,6 +1,9 @@
 export const BILLING_KEY = 'kl_settings_billing';
 
 export const DEFAULT_BILLING = {
+  plan: 'free', // free | paid (legacy 'pro' treated as paid)
+  planStatus: 'active',
+  planActivatedAt: '',
   billingEmail: '',
   legalName: '',
   businessType: 'individual',
@@ -94,6 +97,57 @@ export function nextPayoutLabel(billing) {
 
 export function isPayoutReady(billing) {
   return billing?.payout?.status === 'connected';
+}
+
+export function normalizePlanTier(plan) {
+  const p = String(plan || 'free').toLowerCase();
+  return (p === 'paid' || p === 'pro') ? 'paid' : 'free';
+}
+
+export function isFreeTier(billing) {
+  return normalizePlanTier(billing?.plan) !== 'paid';
+}
+
+export function platformFeeRate(billing) {
+  return isFreeTier(billing) ? 0.05 : 0;
+}
+
+export function computeBalance(orders = [], billing) {
+  const fallbackRate = platformFeeRate(billing);
+  let gross = 0;
+  let refunded = 0;
+  let fees = 0;
+  let netSales = 0;
+  let paidCount = 0;
+  let refundedCount = 0;
+
+  for (const o of orders) {
+    const amount = Number(o.total || o.amountMinor || 0); // minor units
+    const status = o.status;
+    const storedFee = o?.platformFee;
+    const hasStored = storedFee && (storedFee.amount !== undefined || storedFee.rate !== undefined);
+    // Legacy orders (no snapshot): default to 5% historical free-tier fee so past totals stay stable after upgrades.
+    const fee = hasStored
+      ? Math.round(Number(storedFee.amount || 0))
+      : Math.round(amount * 0.05);
+    if (status === 'paid' || status === 'fulfilled' || status === 'delivered' || status === 'processing' || status === 'shipped') {
+      gross += amount;
+      paidCount += 1;
+      fees += fee;
+      netSales += amount - fee;
+    } else if (status === 'refunded') {
+      // Refunded orders were previously paid. Count gross, deduct the full refund,
+      // and deduct the platform fee on that refunded sale (5% on free tier) as specified.
+      gross += amount;
+      refunded += amount;
+      refundedCount += 1;
+      fees += fee;
+      netSales += amount - fee;
+    }
+  }
+
+  const available = netSales - refunded;
+  return { gross, refunded, fees, netSales, available, paidCount, refundedCount, rate: fallbackRate };
 }
 
 export function validateBilling(billing) {

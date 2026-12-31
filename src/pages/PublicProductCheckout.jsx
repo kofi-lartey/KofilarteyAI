@@ -4,12 +4,14 @@ import { ArrowLeft, CheckCircle2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { getPublicProduct } from '../lib/productsApi';
 import { getPublicStore } from '../lib/profileApi';
 import { loadCart, clearCart } from '../store/cartStore';
+import { initializeCheckout } from '../lib/paymentsApi';
 
 const inputCls = 'w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3.5 font-body text-body-md text-on-surface outline-none focus:ring-0 focus:border-primary transition-colors placeholder:text-on-surface-variant/60';
 const labelCls = 'font-label text-label-md text-on-surface';
 
-function formatMoney(amount, currency = 'GBP') {
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(amount || 0));
+function formatMoney(amount, currency = 'GHS') {
+  const locale = currency === 'GHS' ? 'en-GH' : 'en-GB';
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(amount || 0));
 }
 
 export default function PublicProductCheckout() {
@@ -78,12 +80,9 @@ export default function PublicProductCheckout() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [card, setCard] = useState('4242 4242 4242 4242');
-  const [exp, setExp] = useState('09 / 28');
-  const [cvc, setCvc] = useState('482');
-  const [nameOnCard, setNameOnCard] = useState('');
   const [touched, setTouched] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
 
   const isCartMode = !slug && cartLoaded && cartItems.length > 0;
   const lineItems = slug
@@ -91,7 +90,7 @@ export default function PublicProductCheckout() {
     : (cartItems || []).map((i) => ({ title: i.title, subtitle: i.subtitle || 'Product', price: Number(i.price || 0), qty: Number(i.qty || 1), image: i.image || '', slug: i.slug || '', type: i.type || '', productId: i.product || i.id }));
   const total = lineItems.reduce((sum, i) => sum + i.price * i.qty, 0);
   const isSingle = lineItems.length === 1;
-  const currency = 'GBP';
+  const currency = store?.currency || 'GHS';
 
   useEffect(() => {
     if (product && slug) document.title = `Checkout — ${product.title} | kofiLartey`;
@@ -101,11 +100,7 @@ export default function PublicProductCheckout() {
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const firstOk = firstName.trim().length >= 2;
   const lastOk = lastName.trim().length >= 2;
-  const cardOk = card.replace(/\s/g, '').length >= 12;
-  const expOk = exp.trim().length >= 4;
-  const cvcOk = cvc.trim().length >= 3;
-  const nameOnCardOk = nameOnCard.trim().length >= 2;
-  const canPay = firstOk && lastOk && emailOk && cardOk && expOk && cvcOk && nameOnCardOk && !paying && lineItems.length > 0;
+  const canPay = firstOk && lastOk && emailOk && !paying && lineItems.length > 0;
 
   if (loading) {
     return (
@@ -139,32 +134,31 @@ export default function PublicProductCheckout() {
     );
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setTouched(true);
+    setPayError('');
     if (!canPay) return;
     setPaying(true);
     const payload = {
+      storeHandle: handle,
+      email: email.trim(),
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      email: email.trim(),
-      productSlug: isSingle ? (lineItems[0].slug || '') : '',
-      productTitle: isSingle ? lineItems[0].title : `${lineItems.length} items`,
-      amount: total,
-      currency,
-      items: lineItems,
-      purchasedAt: new Date().toISOString(),
-      orderId: `KL-${Date.now().toString().slice(-8)}`,
+      items: lineItems.map((i) => ({ productId: i.productId || i.id, qty: Number(i.qty || 1) })),
     };
-    window.setTimeout(() => {
-      try { clearCart(); window.dispatchEvent(new CustomEvent('kl:cart-updated')); } catch {}
-      const singleSlug = isSingle ? lineItems[0].slug : '';
-      if (isSingle && singleSlug) {
-        navigate(`/store/${handle}/products/${singleSlug}/success`, { state: payload, replace: true });
-      } else {
-        navigate(`/store/${handle}/checkout/success`, { state: payload, replace: true });
-      }
-    }, 900);
+    const r = await initializeCheckout(payload);
+    if (!r.ok || !r.authorizationUrl) {
+      setPaying(false);
+      setPayError(r.error || 'Could not start payment. Please try again.');
+      return;
+    }
+    try {
+      localStorage.setItem('kl_pending_checkout', JSON.stringify({ reference: r.reference, orderId: r.orderId, handle, email: email.trim(), firstName: firstName.trim() }));
+      clearCart();
+      window.dispatchEvent(new CustomEvent('kl:cart-updated'));
+    } catch {}
+    window.location.assign(r.authorizationUrl);
   };
 
   return (
@@ -245,7 +239,7 @@ export default function PublicProductCheckout() {
               </div>
 
               <div className="rounded-2xl bg-primary-tint/30 border border-primary/10 p-4 flex flex-col gap-2.5">
-                {['Card, bank transfer, and mobile money options are handled by Paystack', 'Your card details are never stored on kofiLartey', "You'll return here automatically after payment"].map((t) => (
+                {['Credit/debit card and Mobile Money (MoMo) are handled securely by Paystack', 'Your card details are never stored on kofiLartey', "You'll return here automatically after payment"].map((t) => (
                   <div key={t} className="flex items-start gap-2.5 font-body text-body-sm text-on-surface-variant"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />{t}</div>
                 ))}
               </div>

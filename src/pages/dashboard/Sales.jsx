@@ -1,9 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Landmark, Search } from 'lucide-react';
+import { AlertTriangle, Landmark, Search, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
 import OrderDetailDrawer from '../../components/dashboard/OrderDetailDrawer';
-import { formatMoney, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta } from '../../settings/billingStore';
+import { computeBalance, formatMoney, isFreeTier, isPayoutReady, loadBilling, nextPayoutLabel, payoutStatusMeta } from '../../settings/billingStore';
 import { listMyStoreOrders } from '../../lib/ordersApi';
 
 const FILTERS = [
@@ -32,6 +32,7 @@ export default function Sales() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [billing, setBilling] = useState(() => loadBilling());
+  const [balanceTab, setBalanceTab] = useState('overview');
 
   useEffect(() => {
     const sync = () => setBilling(loadBilling());
@@ -90,6 +91,8 @@ export default function Sales() {
   const gross = orders.reduce((s, o) => s + Number(o.total || 0), 0);
   const paidCount = orders.filter(o => o.status === 'paid' || o.status === 'fulfilled').length;
   const avg = paidCount ? gross / paidCount : 0;
+  const balance = computeBalance(orders, billing);
+  const freeTier = isFreeTier(billing);
 
   const updateOrder = (id, patch) => setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
   const updateStatus = async (id, status) => {
@@ -131,11 +134,12 @@ export default function Sales() {
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
               <span className="font-label text-label-md text-on-surface-variant">Gross revenue</span>
               <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(gross / 100, billing.currency)}</span><span className="rounded-full bg-surface-container text-on-surface-variant px-2 py-0.5 font-label text-label-sm tabular-nums">Live</span></div>
+              <p className="font-body text-label-sm text-on-surface-variant mt-1">Before platform fees and refunds</p>
             </div>
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm p-5 flex flex-col gap-1.5 min-w-0">
               <span className="font-label text-label-md text-on-surface-variant">Net payouts</span>
               {isPayoutReady(billing) ? (
-                <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(gross / 100, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant">Next: {nextPayoutLabel(billing)}</span></div>
+                <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(balance.available / 100, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant">Next: {nextPayoutLabel(billing)}</span></div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <div className="flex items-baseline gap-2"><span className="font-headline text-headline-sm text-on-surface">Payouts not set up</span></div>
@@ -149,6 +153,70 @@ export default function Sales() {
               <span className="font-label text-label-md text-on-surface-variant">Average order value</span>
               <div className="flex items-baseline gap-2"><span className="font-headline text-headline-lg text-on-surface tabular-nums">{formatMoney(avg / 100, billing.currency)}</span><span className="font-body text-label-sm text-on-surface-variant tabular-nums">{paidCount} paid orders</span></div>
             </div>
+          </section>
+
+          <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant/80 shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-outline-variant/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Wallet className="h-5 w-5" aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 className="font-headline text-title-lg text-on-surface">Balance & sales</h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">Track sales, fees, refunds, and what remains available.</p>
+                </div>
+              </div>
+              <div className="inline-flex items-center rounded-full bg-surface-container-low border border-outline-variant/60 p-1 self-start sm:self-auto">
+                {[{ key: 'overview', label: 'Overview' }, { key: 'sales', label: 'Sales' }].map((t) => (
+                  <button key={t.key} type="button" onClick={() => setBalanceTab(t.key)} className={`rounded-full px-4 py-2 font-label text-label-sm transition-colors ${balanceTab === t.key ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}>{t.label}</button>
+                ))}
+              </div>
+            </div>
+
+            {balanceTab === 'overview' ? (
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low/30 p-4">
+                  <p className="font-label text-label-sm text-on-surface-variant">Gross sales</p>
+                  <p className="font-headline text-headline-sm text-on-surface tabular-nums mt-1">{formatMoney(balance.gross / 100, billing.currency)}</p>
+                  <p className="font-body text-label-sm text-on-surface-variant mt-1">{balance.paidCount + balance.refundedCount} sale{(balance.paidCount + balance.refundedCount) === 1 ? '' : 's'} total</p>
+                </div>
+                <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low/30 p-4">
+                  <p className="font-label text-label-sm text-on-surface-variant">Platform fees</p>
+                  <p className="font-headline text-headline-sm text-on-surface tabular-nums mt-1">-{formatMoney(balance.fees / 100, billing.currency)}</p>
+                  <p className="font-body text-label-sm text-on-surface-variant mt-1">{freeTier ? '5% applied on free tier' : 'No platform fee on your plan'}</p>
+                </div>
+                <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low/30 p-4">
+                  <p className="font-label text-label-sm text-on-surface-variant">Refunds</p>
+                  <p className="font-headline text-headline-sm text-on-surface tabular-nums mt-1">-{formatMoney(balance.refunded / 100, billing.currency)}</p>
+                  <p className="font-body text-label-sm text-on-surface-variant mt-1">{balance.refundedCount} refunded order{balance.refundedCount === 1 ? '' : 's'}</p>
+                </div>
+                <div className="rounded-xl border border-primary/15 bg-primary-tint/20 p-4">
+                  <p className="font-label text-label-sm text-on-primary-tint">Available balance</p>
+                  <p className="font-headline text-headline-sm text-on-surface tabular-nums mt-1">{formatMoney(balance.available / 100, billing.currency)}</p>
+                  <p className="font-body text-label-sm text-on-surface-variant mt-1">After fees and refunds</p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-5 flex flex-col gap-4">
+                <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low/20 overflow-hidden">
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 font-body text-body-sm">
+                    <span className="text-on-surface-variant">Gross sales</span>
+                    <span className="font-title text-on-surface tabular-nums">{formatMoney(balance.gross / 100, billing.currency)}</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 font-body text-body-sm border-t border-outline-variant/50">
+                    <span className="text-on-surface-variant">Platform fee {freeTier ? '(5% free tier)' : '(0%)'}</span>
+                    <span className="font-title text-on-surface tabular-nums">-{formatMoney(balance.fees / 100, billing.currency)}</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 font-body text-body-sm border-t border-outline-variant/50">
+                    <span className="text-on-surface-variant">Refunds deducted</span>
+                    <span className="font-title text-on-surface tabular-nums">-{formatMoney(balance.refunded / 100, billing.currency)}</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between gap-3 font-body text-body-sm border-t border-outline-variant/50 bg-primary-tint/10">
+                    <span className="font-title text-on-surface">Remaining balance</span>
+                    <span className={`font-headline text-title-lg tabular-nums ${balance.available < 0 ? 'text-error' : 'text-on-surface'}`}>{formatMoney(balance.available / 100, billing.currency)}</span>
+                  </div>
+                </div>
+                <p className="font-body text-label-sm text-on-surface-variant">{freeTier ? 'Free tier rule: a 5% platform fee is deducted from every successful payment. Refunded payments are deducted from the remaining balance.' : 'Pro plan: no 5% platform fee is deducted. Refunded payments are deducted from the remaining balance.'}</p>
+              </div>
+            )}
           </section>
 
           <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">

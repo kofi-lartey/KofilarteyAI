@@ -4,6 +4,7 @@ export const getMyStore = async () => apiRequest('/profile/store');
 export const updateMyStore = async (store) => apiRequest('/profile/store', { method: 'PUT', body: { ...store } });
 export const getMyBilling = async () => apiRequest('/profile/billing');
 export const updateMyBilling = async (billing) => apiRequest('/profile/billing', { method: 'PUT', body: { ...billing } });
+export const updateMyPlan = async (tier) => apiRequest('/profile/billing/plan', { method: 'PUT', body: { tier } });
 export const getMyPreferences = async () => apiRequest('/profile/preferences');
 export const updateMyPreferences = async (preferences) => apiRequest('/profile/preferences', { method: 'PUT', body: { ...preferences } });
 export const getMyOnboarding = async () => apiRequest('/profile/onboarding');

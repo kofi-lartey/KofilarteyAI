@@ -30,13 +30,15 @@ import {
   isPayoutReady,
   loadBilling,
   nextPayoutLabel,
+  normalizePlanTier,
   payoutStatusMeta,
   saveBilling,
   scheduleLabel,
   validateBilling,
 } from '../../settings/billingStore';
-import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, 
+import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, updateMyPlan,
 getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
+import { initializePlanUpgrade, verifyPlanUpgrade } from '../../lib/paymentsApi';
 import { rewriteText } from '../../lib/aiApi';
 import { ACCENT_OPTIONS, getAccentStyle } from '../../lib/storeAccent';
 import { uploadImage } from '../../lib/uploadsApi';
@@ -154,6 +156,9 @@ export default function Settings() {
   const [isSavingBilling, setIsSavingBilling] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
+  const [showUpgradeConfirm, setShowUpgradeConfirm] = useState(false);
+  const [isUpdatingPlan, setIsUpdatingPlan] = useState(false);
+  const [planVerifyState, setPlanVerifyState] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState('');
 
@@ -214,7 +219,11 @@ export default function Settings() {
         save(STORE_KEY, { ...load(STORE_KEY, {}), ...next });
       }
       if (b.ok && b.billing && Object.keys(b.billing).length) {
-        const merged = saveBilling({ ...loadBilling(), ...b.billing });
+        const nextBilling = { ...loadBilling(), ...b.billing };
+        if (b.billing.plan?.tier) nextBilling.plan = b.billing.plan.tier;
+        if (b.billing.plan?.status) nextBilling.planStatus = b.billing.plan.status;
+        if (b.billing.plan?.activatedAt) nextBilling.planActivatedAt = b.billing.plan.activatedAt;
+        const merged = saveBilling(nextBilling);
         setBilling(merged);
       }
       if (p.ok && p.preferences && Object.keys(p.preferences).length) {
@@ -233,6 +242,36 @@ export default function Settings() {
     if (!billing.billingEmail && user?.email) setBilling((b) => ({ ...b, billingEmail: user.email }));
     if (!billing.legalName && (store.displayName || user?.name)) setBilling((b) => ({ ...b, legalName: store.displayName || user?.name || '' }));
   }, [user, store.displayName, billing.billingEmail, billing.legalName]);
+
+  useEffect(() => {
+    const ref = searchParams.get('planReference') || searchParams.get('reference');
+    if (!ref || location.pathname !== '/dashboard/settings/billing') return;
+    let on = true;
+    (async () => {
+      setPlanVerifyState('verifying');
+      const r = await verifyPlanUpgrade(ref);
+      if (!on) return;
+      if (r.ok && (r.data?.verified || r.data?.ok)) {
+        const next = { ...loadBilling(), ...(r.data?.billing || {}) };
+        if (r.data?.plan?.tier || r.data?.billing?.plan?.tier) next.plan = r.data?.plan?.tier || r.data?.billing?.plan?.tier;
+        if (r.data?.plan?.status || r.data?.billing?.plan?.status) next.planStatus = r.data?.plan?.status || r.data?.billing?.plan?.status;
+        if (r.data?.plan?.activatedAt || r.data?.billing?.plan?.activatedAt) next.planActivatedAt = r.data?.plan?.activatedAt || r.data?.billing?.plan?.activatedAt;
+        setBilling(saveBilling(next));
+        setPlanVerifyState('success');
+        flash('Payment confirmed. Paid plan is active.');
+      } else {
+        setPlanVerifyState('failed');
+        flashError(r.error || 'Could not confirm the plan payment.');
+      }
+      // clean URL param
+      const url = new URL(window.location.href);
+      url.searchParams.delete('planReference');
+      url.searchParams.delete('reference');
+      window.history.replaceState({}, '', url.pathname + (url.search ? `?${url.searchParams.toString()}` : ''));
+    })();
+    return () => { on = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, searchParams]);
 
   const initials = useMemo(() => {
     const name = store.displayName || user?.name || 'U';
@@ -353,6 +392,37 @@ export default function Settings() {
     if (!r.ok) { flashError(r.error || 'Failed to save billing.'); return false; }
     if (okMsg) flash(okMsg);
     return true;
+  };
+
+  const handlePlanChange = async (tier) => {
+    if (isUpdatingPlan) return;
+    if (tier === 'paid') {
+      setIsUpdatingPlan(true);
+      try {
+        const r = await initializePlanUpgrade();
+        const authUrl = r?.data?.authorizationUrl || r?.authorizationUrl;
+        if (!r.ok || !authUrl) { flashError(r.error || 'Could not start Paystack checkout for the plan upgrade.'); return; }
+        window.location.assign(authUrl);
+        return;
+      } finally {
+        setIsUpdatingPlan(false);
+      }
+    }
+    // Downgrade/cancel to free (no payment)
+    setIsUpdatingPlan(true);
+    try {
+      const r = await updateMyPlan('free');
+      if (!r.ok) { flashError(r.error || 'Failed to update plan.'); return; }
+      const next = { ...billing, ...(r.billing || {}) };
+      if (r.plan?.tier || r.billing?.plan?.tier) next.plan = r.plan?.tier || r.billing?.plan?.tier;
+      if (r.plan?.status || r.billing?.plan?.status) next.planStatus = r.plan?.status || r.billing?.plan?.status;
+      if (r.plan?.activatedAt || r.billing?.plan?.activatedAt) next.planActivatedAt = r.plan?.activatedAt || r.billing?.plan?.activatedAt;
+      setBilling(saveBilling(next));
+      setShowUpgradeConfirm(false);
+      flash('Switched to Free plan. A 5% platform fee applies to future sales.');
+    } finally {
+      setIsUpdatingPlan(false);
+    }
   };
 
   const handleSaveBilling = async () => {
@@ -655,17 +725,51 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide">Current plan</p>
-                          <p className="font-headline text-headline-sm text-on-surface mt-1">Starter</p>
-                          <p className="font-body text-body-sm text-on-surface-variant mt-1">Everything you need to launch and sell.</p>
+                          <p className="font-headline text-headline-sm text-on-surface mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'Free'}</p>
+                          <p className="font-body text-body-sm text-on-surface-variant mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'No 5% platform transaction fee on subsequent successful sales.' : 'A 5% platform transaction fee is deducted from every successful payment.'}</p>
                         </div>
                         <span className="inline-flex items-center rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm">Active</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : '£0'}</span><span className="font-body text-body-sm text-on-surface-variant">{normalizePlanTier(billing.plan) === 'paid' ? '/ month' : '/ month'}</span></div>
                       <ul className="flex flex-col gap-2">
-                        {['Public store page', 'Digital products & bookings', 'Order tracking', 'AI content suggestions'].map((f) => (
+                        {(normalizePlanTier(billing.plan) === 'paid'
+                          ? ['Everything in Free', 'No 5% platform transaction fee on subsequent sales', 'Priority billing support (manual)']
+                          : ['Public store page', 'Digital products & bookings', 'Order tracking', '5% platform fee on successful payments']
+                        ).map((f) => (
                           <li key={f} className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant"><Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{f}</li>
                         ))}
                       </ul>
+                      <div className="pt-2 border-t border-outline-variant/50 flex flex-col gap-3">
+                        {normalizePlanTier(billing.plan) !== 'paid' ? (
+                          <>
+                            <p className="font-body text-body-sm text-on-surface-variant">Upgrade to Paid to remove the 5% platform transaction fee on future sales. Existing orders keep the fee that was applied at purchase time.</p>
+                            {planVerifyState === 'verifying' ? <p className="font-body text-body-sm text-primary">Confirming your Paystack payment...</p> : null}
+                            {planVerifyState === 'failed' ? <p className="font-body text-body-sm text-error">Payment was not confirmed. You can try again.</p> : null}
+                            {!showUpgradeConfirm ? (
+                              <button type="button" onClick={() => setShowUpgradeConfirm(true)} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary text-on-primary px-4 py-2.5 font-label text-label-md hover:bg-primary-container transition-colors">
+                                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                                Upgrade to Paid
+                              </button>
+                            ) : (
+                              <div className="rounded-md border border-primary/20 bg-primary-tint/20 p-4 flex flex-col gap-3">
+                                <div>
+                                  <p className="font-title text-title-md text-on-surface">Pay for Paid plan</p>
+                                  <p className="font-body text-body-sm text-on-surface-variant mt-1">You’ll be redirected to Paystack to complete payment. After successful payment, your plan activates and the 5% platform transaction fee is removed for subsequent sales. Past order fees remain unchanged.</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button type="button" onClick={() => handlePlanChange('paid')} disabled={isUpdatingPlan} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-4 py-2 font-label text-label-sm hover:bg-primary-container disabled:opacity-60">{isUpdatingPlan ? 'Redirecting to Paystack...' : 'Continue to payment'}</button>
+                                  <button type="button" onClick={() => setShowUpgradeConfirm(false)} className="inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container-low">Cancel</button>
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-body text-body-sm text-on-surface-variant">Paid plan is active. New successful sales will not include the 5% platform transaction fee.</p>
+                            <button type="button" onClick={() => handlePlanChange('free')} disabled={isUpdatingPlan} className="inline-flex w-fit items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60">{isUpdatingPlan ? 'Updating...' : 'Switch to Free'}</button>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest shadow-sm p-6 flex flex-col gap-4">

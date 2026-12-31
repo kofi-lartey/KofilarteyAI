@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, FileText, Send, X } from 'lucide-react';
 import { useState } from 'react';
-import { formatMoney, isPayoutReady, payoutStatusMeta } from '../../settings/billingStore';
+import { formatMoney, isFreeTier, isPayoutReady, payoutStatusMeta, platformFeeRate } from '../../settings/billingStore';
 import ConfirmModal from '../ui/ConfirmModal';
 
 export default function OrderDetailDrawer({ order, billing, onClose, onResend, onRefund, onUpdateStatus }) {
@@ -9,9 +9,17 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
   const refunded = order.status === 'refunded';
   const payoutReady = isPayoutReady(billing);
   const payoutMeta = payoutStatusMeta(billing?.payout?.status);
-  const amount = typeof order.amount === 'number' ? order.amount : Number(String(order.amount || '').replace(/[^0-9.]/g, '')) || 0;
-  const net = typeof order.net === 'number' ? order.net : Number(String(order.net || '').replace(/[^0-9.]/g, '')) || Math.max(0, amount - 0.74);
-  const currency = billing?.currency || 'GBP';
+  const amountMinor = Number(order.total || 0);
+  const amount = amountMinor / 100;
+  const currency = order.currency || billing?.currency || 'GBP';
+  const storedFee = order?.platformFee;
+  const hasStoredFee = storedFee && (storedFee.amount !== undefined || storedFee.rate !== undefined);
+  const feeRate = hasStoredFee ? Number(storedFee.rate || 0) : platformFeeRate(billing);
+  const platformFeeMinor = hasStoredFee ? Number(storedFee.amount || 0) : Math.round(amountMinor * feeRate);
+  const platformFee = refunded ? 0 : platformFeeMinor / 100;
+  const netMinor = hasStoredFee && order?.netAmount !== undefined ? Number(order.netAmount || 0) : Math.max(0, amountMinor - platformFeeMinor);
+  const net = refunded ? 0 : netMinor / 100;
+  const feeLabel = hasStoredFee ? (feeRate > 0 ? `(${Math.round(feeRate * 100)}% applied)` : '(waived on paid plan)') : (isFreeTier(billing) ? '(5% free tier)' : '(0%)');
   const destination = billing?.payout?.accountLabel || 'No payout account connected';
   const provider = (billing?.payout?.provider || 'paystack').replace(/^./, (c) => c.toUpperCase());
 
@@ -58,8 +66,8 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                 </div>
                 <div className="pt-gutter-sm border-t border-outline-variant/60 flex flex-col gap-1.5 font-body text-body-sm tabular-nums">
                   <div className="flex justify-between text-on-surface-variant"><span>Item price</span><span>{formatMoney(amount, currency)}</span></div>
-                  <div className="flex justify-between text-on-surface-variant"><span>{provider} processing fee</span><span>-{formatMoney(Math.max(0, amount - net), currency)}</span></div>
-                  <div className="flex justify-between font-title text-title-md text-on-surface pt-1"><span>Net payout</span><span>{formatMoney(net, currency)}</span></div>
+                  <div className="flex justify-between text-on-surface-variant"><span>Platform fee {feeLabel}</span><span>-{formatMoney(platformFee, currency)}</span></div>
+                  <div className="flex justify-between font-title text-title-md text-on-surface pt-1"><span>Net after fee</span><span>{formatMoney(net, currency)}</span></div>
                   <div className="flex justify-between text-on-surface-variant pt-1"><span>Payout destination</span><span className="text-right">{destination}</span></div>
                 </div>
               </div>
@@ -100,7 +108,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <h3 className="font-title text-title-md text-on-surface">{payoutReady ? `Refund ${formatMoney(amount, currency)} to ${order.name}?` : 'Payout setup required for refunds'}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {payoutReady
-                      ? `This returns ${formatMoney(amount, currency)} to Visa •••• 4242 via ${provider} and immediately revokes file download access. This cannot be undone.`
+                      ? `This returns ${formatMoney(amount, currency)} via ${provider} and deducts the refunded amount from your remaining balance. This cannot be undone.`
                       : `Connect and verify a payout account in Settings > Billing before issuing refunds through ${provider}. You can still review the order details now.`}
                   </p>
                 </div>
