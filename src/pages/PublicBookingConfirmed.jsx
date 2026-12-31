@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Calendar, CalendarDays, CheckCircle2, Clock, Copy, Globe, Mail, ShieldCheck, Video, X } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { cancelPublicBooking } from '../lib/bookingsApi';
 
 function Stepper({ step }) {
   const steps = ['Choose a time', 'Your details', 'Confirmation'];
@@ -42,7 +43,11 @@ function downloadIcs({ title, details, location, start, end }) {
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'kofi-coaching-call.ics'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  a.href = url; a.download = 'kofi-booking.ics'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+function fmtPrice(p, currency = 'GBP') {
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(p || 0) / 100);
 }
 
 export default function PublicBookingConfirmed() {
@@ -52,41 +57,44 @@ export default function PublicBookingConfirmed() {
   const [copied, setCopied] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelled, setCancelled] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
-  const booking = useMemo(() => ({
-    selectedDate: location.state?.selectedDate || 'Thu, 7 Jan 2027',
-    selectedTime: location.state?.selectedTime || '14:00',
-    endTime: location.state?.endTime || '14:45',
-    timezone: location.state?.timezone || 'Europe/London (GMT)',
-    service: location.state?.service || '1:1 Coaching Call',
-    duration: location.state?.duration || '45 min',
-    price: location.state?.price || 60,
-    email: location.state?.email || '',
-    name: location.state?.name || '',
-    coachName: location.state?.coachName || 'Kofi Lartey',
-  }), [location.state]);
+  const state = location.state || {};
+  const stored = (() => {
+    try { return JSON.parse(sessionStorage.getItem('kl:last-booking') || 'null'); } catch { return null; }
+  })();
+
+  const booking = useMemo(() => {
+    const b = state || stored || {};
+    if (!b.selectedDate) return null;
+    return {
+      ...b,
+      coachName: b.coachName || 'Provider',
+      duration: b.durationLabel || `${b.duration || 60} min`,
+      price: Number(b.price || 0),
+    };
+  }, [state, stored]);
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
   useEffect(() => {
-    if (!location.state?.selectedDate) navigate(`/store/${handle}/book`, { replace: true });
-  }, [location.state, navigate, handle]);
+    if (!booking) navigate(`/store/${handle}/book`, { replace: true });
+  }, [booking, navigate, handle]);
 
-  const meetingLink = `https://meet.kofilartey.com/${handle}-session`;
+  const start = useMemo(() => {
+    if (!booking) return null;
+    if (booking.startISO) return new Date(booking.startISO);
+    return new Date(`${booking.selectedDate} ${booking.selectedTime} ${booking.timezone.includes('GMT') ? 'GMT' : ''}`);
+  }, [booking]);
 
-  const parseBookingDate = () => {
-    try {
-      const d = new Date(`${booking.selectedDate} ${booking.selectedTime} ${booking.timezone.includes('GMT') ? 'GMT' : ''}`);
-      if (!Number.isNaN(d.getTime())) return d;
-    } catch {}
-    try {
-      const d = new Date(`2027-01-07T${booking.selectedTime}:00Z`);
-      if (!Number.isNaN(d.getTime())) return d;
-    } catch {}
-    return new Date('2027-01-07T14:00:00Z');
-  };
-  const start = parseBookingDate();
-  const end = new Date(start.getTime() + 45 * 60 * 1000);
-  const calEvent = { title: `${booking.service} with ${booking.coachName}`, details: `Meeting link: ${meetingLink}\nTime: ${booking.selectedDate} ${booking.selectedTime} (${booking.timezone})`, location: meetingLink, start, end };
+  const durationMinutes = useMemo(() => {
+    if (!booking) return 45;
+    const m = Number(booking.durationMinutes ?? booking.duration?.match(/\d+/)?.[0] ?? 60);
+    return Number.isFinite(m) ? m : 60;
+  }, [booking]);
+
+  const end = useMemo(() => (start ? new Date(start.getTime() + durationMinutes * 60000) : null), [start, durationMinutes]);
+
+  const meetingLink = `https://meet.kofilartey.com/${handle}-${booking?._id || 'session'}`;
 
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(meetingLink); } catch {
@@ -94,6 +102,32 @@ export default function PublicBookingConfirmed() {
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCancel = async () => {
+    if (!booking || !booking._id || !booking.customerEmail) return;
+    setCancelError('');
+    try {
+      await cancelPublicBooking(booking._id, booking.customerEmail);
+      setCancelled(true);
+      setCancelOpen(false);
+      try {
+        const updated = { ...booking, status: 'cancelled' };
+        sessionStorage.setItem('kl:last-booking', JSON.stringify(updated));
+      } catch {}
+    } catch (err) {
+      setCancelError(err.message || 'Could not cancel. Please try again.');
+    }
+  };
+
+  if (!booking) return null;
+
+  const calEvent = {
+    title: `${booking.service} with ${booking.coachName}`,
+    details: `Meeting link: ${meetingLink}\nTime: ${booking.selectedDate} ${booking.selectedTime} (${booking.timezone})`,
+    location: meetingLink,
+    start: start || new Date(),
+    end: end || new Date(),
   };
 
   return (
@@ -109,18 +143,19 @@ export default function PublicBookingConfirmed() {
             <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
             </span>
-            <span className="font-headline text-title-lg text-on-surface tracking-tight">kofiLartey</span>
+            <span className="font-headline text-title-lg text-on-surface tracking-tight">{booking.coachName}</span>
           </Link>
           <div className="hidden md:block"><Stepper step={3} /></div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1.5 font-label text-label-sm">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Confirmed</span>
+            <span className={cancelled ? 'hidden' : undefined}>Confirmed</span>
+            <span className={cancelled ? undefined : 'hidden text-error'}>Updated</span>
           </div>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
-        <div className="md:hidden mb-8 flex justify-center"><Stepper step={3} /></div>
+        <div className="md:hidden mb-8"><Stepper step={3} /></div>
 
         <div className="flex flex-col items-center text-center mb-8">
           <div className={`w-16 h-16 rounded-full inline-flex items-center justify-center shadow-sm ${cancelled ? 'bg-surface-container text-on-surface-variant' : 'bg-primary-tint text-primary'}`}>
@@ -130,8 +165,8 @@ export default function PublicBookingConfirmed() {
           <h1 className="font-display text-[36px] leading-[42px] sm:text-display-md text-on-surface tracking-tight mt-2">{cancelled ? 'Your session was cancelled' : "You're all set!"}</h1>
           <p className="font-body text-body-lg text-on-surface-variant mt-3 max-w-xl">
             {cancelled
-              ? `A refund of £${booking.price}.00 will be issued to your original payment method.`
-              : <>We&apos;ve sent a confirmation and calendar invite to <span className="font-title text-on-surface">{booking.email || 'your email'}</span>.</>}
+              ? `A refund of ${fmtPrice(booking.price)} will be issued to your original payment method.`
+              : <>We&apos;ve sent a confirmation and calendar invite to <span className="font-title text-on-surface">{booking.customerEmail || booking.email || 'your email'}</span>.</>}
           </p>
         </div>
 
@@ -139,14 +174,16 @@ export default function PublicBookingConfirmed() {
           <div className="p-6 sm:p-8 border-b border-outline-variant/60 bg-gradient-to-br from-primary-tint/30 via-surface-container-lowest to-coral-tint/20">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-title-md shrink-0">KL</div>
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-title-md shrink-0">
+                  {booking.coachName ? booking.coachName.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) : 'KL'}
+                </div>
                 <div>
                   <p className="font-headline text-headline-sm text-on-surface">{booking.service}</p>
                   <p className="font-body text-body-sm text-on-surface-variant mt-0.5">with {booking.coachName} · {booking.duration}</p>
                 </div>
               </div>
               <span className={`inline-flex items-center self-start gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-sm ${cancelled ? 'bg-surface-container text-on-surface-variant' : 'bg-primary-tint text-on-primary-tint'}`}>
-                {cancelled ? 'Refunded' : <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Paid £{booking.price}.00</>}
+                {cancelled ? 'Refunded' : <><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Paid {fmtPrice(booking.price)}</>}
               </span>
             </div>
           </div>
@@ -220,7 +257,7 @@ export default function PublicBookingConfirmed() {
             </div>
             {!cancelled ? (
               <div className="flex flex-wrap items-center gap-2">
-                <Link to={`/store/${handle}/book`} state={location.state} className="inline-flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
+                <Link to={`/store/${handle}/book?product=${booking.product?.id || ''}`} state={location.state} className="inline-flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
                   <Clock className="h-4 w-4" aria-hidden="true" />Reschedule
                 </Link>
                 <button type="button" onClick={() => setCancelOpen((v) => !v)} className="inline-flex items-center justify-center gap-2 rounded-full border border-error/25 bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-error hover:bg-error-container/30 transition-colors">
@@ -234,10 +271,10 @@ export default function PublicBookingConfirmed() {
 
           {cancelOpen && !cancelled ? (
             <div className="mx-6 sm:mx-8 mb-6 rounded-2xl bg-error-container/30 border border-error/20 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="font-body text-body-sm text-on-error-container">Cancel this booking and issue a full <span className="font-title">£{booking.price}.00</span> refund?</p>
+              <p className="font-body text-body-sm text-on-error-container">Cancel this booking and issue a full <span className="font-title">{fmtPrice(booking.price)}</span> refund?{cancelError ? <><br /><span className="font-label text-label-sm text-error mt-1">{cancelError}</span></> : null}</p>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setCancelOpen(false)} className="rounded-full px-4 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container-low">Keep booking</button>
-                <button type="button" onClick={() => { setCancelled(true); setCancelOpen(false); }} className="rounded-full bg-error text-on-error px-4 py-2 font-label text-label-sm hover:opacity-90">Confirm cancel</button>
+                <button type="button" onClick={handleCancel} className="rounded-full bg-error text-on-error px-4 py-2 font-label text-label-sm hover:opacity-90">Confirm cancel</button>
               </div>
             </div>
           ) : null}

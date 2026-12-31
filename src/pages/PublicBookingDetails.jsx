@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BadgeCheck, Calendar, CheckCircle2, Clock, CreditCard, Globe, Lock, Mail, ShieldCheck, Sparkles, User, Video } from 'lucide-react';
+import { ArrowLeft, Calendar, CalendarDays, CheckCircle2, Clock, Copy, Globe, Mail, ShieldCheck, Video, X } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { createPublicBooking } from '../lib/bookingsApi';
 
 function Stepper({ step }) {
   const steps = ['Choose a time', 'Your details', 'Confirmation'];
@@ -26,53 +27,105 @@ function Stepper({ step }) {
   );
 }
 
+function fmtPrice(p, currency = 'GBP') {
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(p || 0) / 100);
+}
+
 export default function PublicBookingDetails() {
   const { handle = 'kofi' } = useParams();
-  const navigate = useNavigate();
   const location = useLocation();
-  const booking = useMemo(() => ({
-    handle,
-    selectedDate: location.state?.selectedDate || 'Thu, 7 Jan 2027',
-    selectedTime: location.state?.selectedTime || '14:00',
-    endTime: location.state?.endTime || '14:45',
-    timezone: location.state?.timezone || 'Europe/London (GMT)',
-    service: location.state?.service || '1:1 Coaching Call',
-    duration: location.state?.duration || '45 min',
-    price: location.state?.price || 60,
-    coachName: location.state?.coachName || 'Kofi Lartey',
-  }), [handle, location.state]);
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
 
-  const [name, setName] = useState(location.state?.name || '');
-  const [email, setEmail] = useState(location.state?.email || '');
-  const [note, setNote] = useState(location.state?.note || '');
-  const [marketing, setMarketing] = useState(Boolean(location.state?.marketing));
-  const [paying, setPaying] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const [form, setForm] = useState({ name: '', email: '', note: '' });
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
+  const state = location.state || {};
+  const stored = (() => {
+    try { return JSON.parse(sessionStorage.getItem('kl:last-booking') || 'null'); } catch { return null; }
+  })();
 
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const nameOk = name.trim().length >= 2;
-  const canPay = nameOk && emailOk && !paying;
+  const booking = useMemo(() => {
+    const b = state || stored || {};
+    if (!b.selectedDate) return null;
+    return {
+      ...b,
+      coachName: b.coachName || 'Provider',
+      duration: b.durationLabel || `${b.duration || 60} min`,
+      price: Number(b.price || 0),
+    };
+  }, [state, stored]);
 
-  const submit = (e) => {
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!booking) navigate(`/store/${handle}/book`, { replace: true });
+  }, [booking, navigate, handle]);
+
+  const start = useMemo(() => {
+    if (!booking) return null;
+    if (booking.startISO) return new Date(booking.startISO);
+    return new Date(`${booking.selectedDate} ${booking.selectedTime} ${booking.timezone.includes('GMT') ? 'GMT' : ''}`);
+  }, [booking]);
+
+  const end = useMemo(() => {
+    if (!start) return null;
+    return new Date(start.getTime() + (booking?.durationMinutes || booking?.duration || 60) * 60000);
+  }, [start, booking]);
+
+  const meetingLink = `https://meet.kofilartey.com/${handle}-${booking?._id || 'session'}`;
+
+  const handleChange = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setTouched(true);
-    if (!nameOk || !emailOk || paying) return;
-    setPaying(true);
-    window.setTimeout(() => {
-      navigate(`/store/${handle}/book/confirmed`, {
-        state: { ...booking, name: name.trim(), email: email.trim(), note: note.trim(), marketing },
-        replace: true,
+    setError('');
+    if (!booking) return;
+    if (!form.name || form.name.trim().length < 2) { setError('Please enter your name.'); return; }
+    if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError('Please enter a valid email.'); return; }
+    setSubmitting(true);
+    try {
+      const r = await createPublicBooking({
+        storeHandle: handle,
+        productId: booking.product?.id,
+        date: booking.startISO,
+        time: booking.selectedTime,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        note: form.note.trim(),
       });
-    }, 900);
+      if (!r.ok) { setError(r.error || 'Booking failed.'); setSubmitting(false); return; }
+      const created = r.data?.booking || {};
+      const confirmed = {
+        ...created,
+        handle,
+        coachName: booking.product?.coachName || 'Provider',
+        timezone: booking.timezone,
+        selectedDate: booking.selectedDate,
+        selectedTime: booking.selectedTime,
+        endTime: booking.endTime,
+        service: booking.product?.title || booking.service || 'Session',
+        price: booking.product?.price ?? booking.price ?? 0,
+        duration: booking.product?.durationLabel || booking.duration,
+        startISO: booking.startISO,
+      };
+      try { sessionStorage.setItem('kl:last-booking', JSON.stringify(confirmed)); } catch {}
+      setSaved(true);
+      navigate(`/store/${handle}/book/confirmed`, { state: confirmed, replace: true });
+    } catch (err) {
+      setError(err.message || 'Booking failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (!booking) return null;
 
   return (
     <div className="min-h-screen bg-[#FCFAFF] text-on-surface font-body antialiased">
       <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute top-40 right-[-120px] w-[360px] h-[360px] rounded-full bg-coral-tint blur-3xl" />
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[520px] rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute top-56 right-[-120px] w-[320px] h-[320px] rounded-full bg-coral-tint blur-3xl" />
       </div>
 
       <header className="sticky top-0 z-30 border-b border-outline-variant/50 bg-[#FCFAFF]/85 backdrop-blur-xl">
@@ -81,146 +134,128 @@ export default function PublicBookingDetails() {
             <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
             </span>
-            <span className="font-headline text-title-lg text-on-surface tracking-tight">kofiLartey</span>
+            <span className="font-headline text-title-lg text-on-surface tracking-tight">{booking.product?.coachName || 'kofiLartey'}</span>
           </Link>
           <div className="hidden md:block"><Stepper step={2} /></div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint/70 text-on-primary-tint px-3 py-1.5 font-label text-label-sm">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Secure checkout</span>
-            <span className="sm:hidden">Secure</span>
+            <span>Your details</span>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
-        <div className="md:hidden mb-6"><Stepper step={2} /></div>
-        <Link to={`/store/${handle}/book`} state={booking} className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-variant hover:text-primary transition-colors mb-4">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to time selection</span>
-        </Link>
+      <main className="max-w-4xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
+        <div className="md:hidden mb-8"><Stepper step={2} /></div>
 
-        <div className="mb-6">
-          <p className="font-label text-label-md text-primary uppercase tracking-wide">Your details</p>
-          <h1 className="font-display text-[34px] leading-[40px] sm:text-display-md text-on-surface tracking-tight mt-1">Confirm and book</h1>
-          <p className="font-body text-body-md text-on-surface-variant mt-2 max-w-2xl">Add your details and complete payment. Your invite arrives instantly.</p>
+        <div className="flex flex-col items-center text-center mb-8">
+          <p className="font-label text-label-md text-primary uppercase tracking-wide mt-5">Step 2 of 3</p>
+          <h1 className="font-display text-[36px] leading-[42px] sm:text-display-md text-on-surface tracking-tight mt-2">Confirm your session</h1>
+          <p className="font-body text-body-lg text-on-surface-variant mt-3 max-w-xl">
+            Enter your details to confirm <span className="font-title text-on-surface">{booking.service || booking.product?.title}</span> with <span className="font-title text-on-surface">{booking.coachName}</span>.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <section className="lg:col-span-7 rounded-[28px] bg-surface-container-lowest border border-outline-variant/70 shadow-sm p-5 sm:p-7">
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-              <div>
-                <h2 className="font-headline text-headline-sm text-on-surface">Contact details</h2>
-                <p className="font-body text-body-sm text-on-surface-variant mt-1">We&apos;ll send your booking confirmation and meeting link here.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-label-md text-on-surface">Full name</span>
-                    <div className="relative">
-                      <User className="h-4 w-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Morgan" autoComplete="name" className={`w-full rounded-xl border bg-surface-container-lowest pl-10 pr-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 outline-none transition-colors ${touched && !nameOk ? 'border-error' : 'border-outline-variant focus:border-primary'}`} />
-                    </div>
-                    {touched && !nameOk ? <span className="font-body text-label-sm text-error">Enter your full name.</span> : null}
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-label-md text-on-surface">Email address</span>
-                    <div className="relative">
-                      <Mail className="h-4 w-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={`w-full rounded-xl border bg-surface-container-lowest pl-10 pr-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:ring-0 outline-none transition-colors ${touched && !emailOk ? 'border-error' : 'border-outline-variant focus:border-primary'}`} />
-                    </div>
-                    {touched && !emailOk ? <span className="font-body text-label-sm text-error">Enter a valid email address.</span> : null}
-                  </label>
+        <section className="rounded-[28px] bg-surface-container-lowest border border-outline-variant/70 shadow-sm p-6 sm:p-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Calendar className="h-4 w-4" aria-hidden="true" /></div>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant">Date</p>
+                  <p className="font-title text-title-md text-on-surface">{booking.selectedDate}</p>
                 </div>
               </div>
-
-              <div className="border-t border-outline-variant/60 pt-6">
-                <label className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-label text-label-md text-on-surface">What would you like help with?</span>
-                    <span className="font-body text-label-sm text-on-surface-variant">Optional</span>
-                  </div>
-                  <textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Share your goal, role target, or a link to your CV/LinkedIn..." className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-0 outline-none resize-none" />
-                </label>
-              </div>
-
-              <div className="border-t border-outline-variant/60 pt-6">
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h2 className="font-headline text-headline-sm text-on-surface">Payment</h2>
-                    <p className="font-body text-body-sm text-on-surface-variant mt-1">Secure payment. You won&apos;t be charged until you confirm.</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 px-3 py-1.5 font-label text-label-sm text-on-surface-variant"><Lock className="h-3.5 w-3.5" aria-hidden="true" />SSL secure</span>
-                </div>
-                <div className="rounded-2xl border border-outline-variant bg-surface-container-low/30 overflow-hidden">
-                  <div className="flex items-center px-4 py-3.5 border-b border-outline-variant/60 bg-surface-container-lowest">
-                    <CreditCard className="h-4 w-4 text-on-surface-variant mr-3" aria-hidden="true" />
-                    <input type="text" defaultValue="4242 4242 4242 4242" placeholder="Card number" aria-label="Card number" className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-[15px] text-on-surface placeholder:text-on-surface-variant/50 focus:ring-0 outline-none" />
-                    <span className="ml-3 font-label text-label-sm text-on-surface-variant shrink-0">VISA</span>
-                  </div>
-                  <div className="grid grid-cols-2 divide-x divide-outline-variant/60 bg-surface-container-lowest">
-                    <input type="text" defaultValue="09 / 28" placeholder="MM / YY" aria-label="Expiry date" className="w-full border-0 bg-transparent px-4 py-3.5 font-mono text-[15px] text-on-surface placeholder:text-on-surface-variant/50 focus:ring-0 outline-none" />
-                    <input type="text" defaultValue="482" placeholder="CVC" aria-label="Security code" className="w-full border-0 bg-transparent px-4 py-3.5 font-mono text-[15px] text-on-surface placeholder:text-on-surface-variant/50 focus:ring-0 outline-none" />
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Clock className="h-4 w-4" aria-hidden="true" /></div>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant">Time</p>
+                  <p className="font-title text-title-md text-on-surface tabular-nums">{booking.selectedTime} – {booking.endTime}</p>
                 </div>
               </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Globe className="h-4 w-4" aria-hidden="true" /></div>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant">Time zone</p>
+                  <p className="font-title text-title-md text-on-surface">{booking.timezone}</p>
+                </div>
+              </div>
+            </div>
 
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 rounded border-outline-variant text-primary focus:ring-primary" />
-                <span className="font-body text-body-sm text-on-surface-variant">Send me occasional career tips and updates from Kofi Lartey. No spam, unsubscribe anytime.</span>
-              </label>
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Video className="h-4 w-4" aria-hidden="true" /></div>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant">Where</p>
+                  <p className="font-title text-title-md text-on-surface">Google Meet</p>
+                  <p className="font-body text-body-sm text-on-surface-variant">Link included below and in your email</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><ShieldCheck className="h-4 w-4" aria-hidden="true" /></div>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant">Amount</p>
+                  <p className="font-title text-title-md text-on-surface">{fmtPrice(booking.price)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-              <button type="submit" disabled={!canPay} className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-gutter-lg py-4 font-label text-label-lg hover:bg-primary-container shadow-md shadow-primary/15 transition-all disabled:opacity-60 disabled:cursor-not-allowed">
-                {paying ? <span className="inline-flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden="true" />Confirming booking...</span> : <><Lock className="h-4 w-4" aria-hidden="true" /><span>Pay £{booking.price} &amp; confirm booking</span></>}
+        <section className="mt-8 rounded-[28px] bg-surface-container-lowest border border-outline-variant/70 shadow-sm p-6 sm:p-8">
+          <p className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide mb-4">Your details</p>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="flex flex-col gap-2">
+              <label className="font-label text-label-sm text-on-surface">Full name</label>
+              <input
+                name="name"
+                value={form.name}
+                onChange={handleChange('name')}
+                placeholder="e.g. Alex Rivera"
+                className="rounded border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <label className="font-label text-label-sm text-on-surface">Email address</label>
+              <input
+                name="email"
+                type="email"
+                value={form.email}
+                onChange={handleChange('email')}
+                placeholder="e.g. alex@example.com"
+                className="rounded border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <label className="font-label text-label-sm text-on-surface">Anything to prepare?</label>
+              <textarea
+                name="note"
+                value={form.note}
+                onChange={handleChange('note')}
+                rows={3}
+                placeholder="e.g. Focus on interview questions for product manager roles"
+                className="rounded border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div className="sm:col-span-2 flex items-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                onClick={() => setError('')}
+                className={`inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 font-label text-label-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${submitting ? 'bg-surface-container-high text-on-surface-variant/50' : 'bg-primary text-on-primary hover:bg-primary-container shadow-md shadow-primary/15'}`}
+              >
+                {submitting ? 'Confirming…' : `Confirm &amp; pay ${fmtPrice(booking.price)}`}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
-              <p className="text-center font-body text-label-sm text-on-surface-variant flex items-center justify-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Payments are encrypted and secure</p>
-            </form>
-          </section>
+            </div>
+          </form>
+          {error && <p className="mt-3 font-body text-body-sm text-error">{error}</p>}
+        </section>
 
-          <aside className="lg:col-span-5 rounded-[28px] bg-surface-container-lowest border border-outline-variant/70 shadow-sm p-6 flex flex-col gap-5 lg:sticky lg:top-24">
-            <h2 className="font-headline text-headline-sm text-on-surface">Booking summary</h2>
-            <div className="flex items-center gap-4 pb-5 border-b border-outline-variant/60">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-label text-label-md shrink-0">KL</div>
-              <div className="flex-1 min-w-0">
-                <p className="font-title text-title-md text-on-surface">{booking.service}</p>
-                <p className="font-body text-body-sm text-on-surface-variant">with {booking.coachName} · {booking.duration}</p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-surface-container-low/60 border border-outline-variant/60 p-4 flex flex-col gap-3">
-              <div className="flex items-start gap-3">
-                <Calendar className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-                <div><p className="font-label text-label-sm text-on-surface-variant">Date</p><p className="font-title text-title-md text-on-surface">{booking.selectedDate}</p></div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Clock className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-                <div><p className="font-label text-label-sm text-on-surface-variant">Time</p><p className="font-title text-title-md text-on-surface tabular-nums">{booking.selectedTime} – {booking.endTime}</p></div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Globe className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-                <div><p className="font-label text-label-sm text-on-surface-variant">Timezone</p><p className="font-body text-body-sm text-on-surface">{booking.timezone}</p></div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Video className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-                <div><p className="font-label text-label-sm text-on-surface-variant">Location</p><p className="font-body text-body-sm text-on-surface">Google Meet (link sent after booking)</p></div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2.5 pt-1">
-              <div className="flex items-center justify-between font-body text-body-sm"><span className="text-on-surface-variant">Session fee</span><span className="text-on-surface tabular-nums">£{booking.price}.00</span></div>
-              <div className="flex items-center justify-between font-body text-body-sm"><span className="text-on-surface-variant">Booking fee</span><span className="text-primary font-label">Free</span></div>
-            </div>
-            <div className="pt-4 border-t border-outline-variant/60 flex items-center justify-between">
-              <span className="font-title text-title-lg text-on-surface">Total</span>
-              <span className="font-headline text-headline-md text-on-surface tabular-nums">£{booking.price}.00</span>
-            </div>
-
-            <div className="rounded-2xl bg-primary-tint/40 border border-primary/10 p-4 flex items-start gap-3">
-              <Sparkles className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-              <div>
-                <p className="font-title text-title-md text-on-surface">What happens next</p>
-                <p className="font-body text-body-sm text-on-surface-variant mt-1">You&apos;ll receive a confirmation email with your Google Meet link and a calendar invite.</p>
-              </div>
-            </div>
-          </aside>
-        </div>
+        {!saved && (
+          <div className="mt-8 rounded-xl border border-outline-variant/60 bg-surface-container-low/40 p-5 text-center">
+            <p className="font-body text-body-sm text-on-surface-variant">Payments are processed securely. Your session is held once you confirm.</p>
+          </div>
+        )}
       </main>
 
       <footer className="py-8 text-center font-label text-label-sm text-on-surface-variant">

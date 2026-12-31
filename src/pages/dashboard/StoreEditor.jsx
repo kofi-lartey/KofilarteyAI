@@ -1,5 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext';
+import { rewriteText } from '../../lib/aiApi';
 import {
   ArrowRight,
   BadgeCheck,
@@ -119,6 +121,131 @@ function GlobeIcon() {
   );
 }
 
+function BlockAIModal({ block, onClose, onSaved }) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!block) return;
+    const raw = block.raw || {};
+    setTitle(block.title || raw.title || '');
+    setDescription(raw.description || '');
+    setPrice(block.price != null ? String(block.price) : '');
+    setError('');
+    setNotice('');
+    setBusy(null);
+  }, [block]);
+
+  const applyText = async (prompt, context) => {
+    if (busy) return null;
+    setBusy('ai'); setError(''); setNotice('');
+    try {
+      const r = await rewriteText({ prompt, context });
+      const text = (r && (r.text || r.data?.text)) || '';
+      if (!text) { setError('AI returned an empty response.'); return null; }
+      return text;
+    } catch {
+      setError('Something went wrong. Check your connection and try again.');
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const rewriteDescription = async () => {
+    const text = await applyText(
+      'Rewrite this product/service description to be clearer and more persuasive. Keep the same facts and price. Return only the description text (max 800 characters).',
+      `Title: ${title}\nType: ${block?.type}\nPrice: ${price}\nCurrent description:\n${description || ''}`
+    );
+    if (text) setDescription(text);
+  };
+
+  const suggestPrice = async () => {
+    const text = await applyText(
+      'Suggest a competitive price for this product/service. Reply with only a number in pounds (e.g. 25). Do not include anything else.',
+      `Title: ${title}\nType: ${block?.type}\nCurrent description:\n${description || ''}\nCurrent price: ${price}`
+    );
+    if (!text) return;
+    const n = Number(text.replace(/[^0-9.]/g, ''));
+    if (Number.isFinite(n) && n > 0) setPrice(String(n));
+    else setError('Could not read a price from the AI response.');
+  };
+
+  const save = async () => {
+    if (!block?.id || busy) return;
+    setBusy('save'); setError(''); setNotice('');
+    try {
+      const r = await updateProduct(block.id, {
+        title: title.trim() || block.title,
+        description: description.trim(),
+        price: Math.round((Number(price) || 0) * 100),
+      });
+      if (!r.ok) { setError(r.error || 'Could not save the block.'); return; }
+      setNotice('Block updated.');
+      onSaved?.();
+      onClose?.();
+    } catch {
+      setError('Could not reach the server. Is the backend running?');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (!block) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/35 p-4" role="dialog" aria-modal="true" aria-labelledby="block-ai-title" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+      <div className="w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-outline-variant/70 bg-surface-container-lowest shadow-[0_24px_70px_-20px_rgba(17,17,24,0.35)]">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-outline-variant/60 px-5 py-4 bg-surface-container-lowest/95 backdrop-blur">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-primary"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <h2 id="block-ai-title" className="font-headline text-[1.05rem] text-on-surface truncate">AI block editor</h2>
+              <p className="font-body text-[12px] text-on-surface-variant truncate">{block.title}</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low"><X className="h-4 w-4" aria-hidden="true" /></button>
+        </div>
+        <div className="flex flex-col gap-4 p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-sm text-on-surface-variant">Title</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-on-surface outline-none focus:border-primary" />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-sm text-on-surface-variant">Price (£)</span>
+              <input value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-on-surface outline-none focus:border-primary" />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-sm text-on-surface-variant">Description / rich content</span>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={6} className="rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 py-3 font-body text-body-sm leading-6 text-on-surface outline-none focus:border-primary" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={rewriteDescription} disabled={busy === 'ai'} className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-tint/50 px-4 py-2.5 font-label text-label-md text-on-primary-tint hover:bg-primary-tint disabled:opacity-60">
+              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working…' : 'Rewrite description with AI'}
+            </button>
+            <button type="button" onClick={suggestPrice} disabled={busy === 'ai'} className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low disabled:opacity-60">
+              <Sparkles className="h-4 w-4" aria-hidden="true" /> {busy === 'ai' ? 'Working…' : 'Suggest price with AI'}
+            </button>
+          </div>
+          {error ? <p className="rounded-2xl border border-error/20 bg-error-container/30 px-4 py-3 font-body text-body-sm text-error">{error}</p> : null}
+          {notice ? <p className="rounded-2xl border border-emerald-500/20 bg-emerald-50 px-4 py-3 font-body text-body-sm text-emerald-800">{notice}</p> : null}
+          <div className="flex items-center justify-end gap-3 border-t border-outline-variant/60 pt-4">
+            <button type="button" onClick={onClose} className="rounded-full px-4 py-2.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-low">Cancel</button>
+            <button type="button" onClick={save} disabled={busy === 'save'} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
+              {busy === 'save' ? 'Saving…' : 'Save block'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AddBlockModal({ open, onClose, onContinue }) {
   const [selected, setSelected] = useState('paid-download');
   useEffect(() => {
@@ -129,48 +256,65 @@ function AddBlockModal({ open, onClose, onContinue }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-5" role="dialog" aria-modal="true" aria-labelledby="add-block-title" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-2xl rounded-[28px] bg-surface-container-lowest border border-outline-variant p-6 sm:p-7 shadow-[0_24px_70px_-16px_rgba(17,17,24,0.28)] flex flex-col gap-6">
-        <header className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1.5">
-            <div className="inline-flex items-center gap-2 self-start rounded-full bg-primary-tint/60 px-3 py-1 font-label text-label-sm text-primary">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              New block
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-on-surface/35 p-4 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="add-block-title" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="my-auto flex w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/70 bg-surface-container-lowest shadow-[0_24px_80px_-20px_rgba(17,17,24,0.35)]">
+        <header className="flex items-start justify-between gap-4 border-b border-outline-variant/60 px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-tint/70 text-primary ring-1 ring-primary/10">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-label text-[11px] font-semibold uppercase tracking-[0.12em] text-primary/80">New block</p>
+              <h2 id="add-block-title" className="font-headline text-title-lg tracking-[-0.01em] text-on-surface sm:text-headline-sm">Add to your store</h2>
+              <p className="mt-0.5 font-body text-body-xs text-on-surface-variant sm:text-body-sm">Pick a block type. You can customize the details next.</p>
             </div>
-            <h2 id="add-block-title" className="font-headline text-headline-md text-on-surface">Add a block to your store</h2>
-            <p className="font-body text-body-sm text-on-surface-variant">Choose what you want to share or sell from your link.</p>
           </div>
-          <button type="button" aria-label="Close modal" onClick={onClose} className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0">
+          <button type="button" aria-label="Close modal" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-          {ADD_BLOCK_OPTIONS.map((option) => {
-            const Icon = option.icon;
-            const active = selected === option.id;
-            return (
-              <button key={option.id} type="button" onClick={() => setSelected(option.id)} className={`group h-full rounded-2xl p-5 flex flex-col gap-4 text-left transition-all duration-150 ${active ? 'bg-primary-tint/25 border-2 border-primary shadow-sm' : 'bg-surface-container-low/60 border border-outline-variant hover:border-primary/40 hover:bg-surface-container-lowest'}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`w-11 h-11 rounded-xl inline-flex items-center justify-center ${option.iconWrap}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                  <div className="flex items-center gap-2">
-                    {option.badge ? <span className="rounded-full bg-coral-tint text-on-coral-tint px-2.5 py-1 font-label text-label-sm">{option.badge}</span> : null}
-                    <span className={`w-5 h-5 rounded-full border inline-flex items-center justify-center ${active ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest'}`}>{active ? <Check className="h-3 w-3" aria-hidden="true" /> : null}</span>
+
+        <div className="min-h-0 overflow-y-auto px-5 py-4 sm:px-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {ADD_BLOCK_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const active = selected === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelected(option.id)}
+                  className={`group relative flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-4 ${active ? 'border-primary/60 bg-primary-tint/20 shadow-[0_8px_24px_-16px_rgba(124,58,237,0.45)] ring-1 ring-primary/15' : 'border-outline-variant/80 bg-surface-container-lowest hover:-translate-y-px hover:border-primary/30 hover:bg-surface-container-low/35 hover:shadow-sm'}`}
+                >
+                  <span className={`mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/[0.03] ${option.iconWrap}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 pr-6">
+                      <span className="font-title text-[15px] font-semibold text-on-surface">{option.title}</span>
+                      {option.badge ? <span className="rounded-full bg-coral-tint px-2 py-0.5 font-label text-[10px] font-semibold uppercase tracking-wide text-on-coral-tint">{option.badge}</span> : null}
+                    </div>
+                    <p className="mt-1 font-body text-[13px] leading-5 text-on-surface-variant">{option.description}</p>
                   </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="font-title text-title-md text-on-surface">{option.title}</span>
-                  <span className="font-body text-body-sm text-on-surface-variant leading-6">{option.description}</span>
-                </div>
-              </button>
-            );
-          })}
+                  <span className={`absolute right-3.5 top-3.5 inline-flex h-5 w-5 items-center justify-center rounded-full border transition-colors sm:right-4 sm:top-4 ${active ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant/90 bg-white text-transparent group-hover:border-primary/35'}`} aria-hidden="true">
+                    <Check className="h-3 w-3" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <footer className="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/50">
-          <button type="button" onClick={onClose} className="inline-flex items-center justify-center rounded-full bg-transparent text-on-surface px-5 py-3 font-label text-label-lg hover:bg-surface-container-low transition-colors">Cancel</button>
-          <button type="button" onClick={() => onContinue(selected)} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-6 py-3 font-label text-label-lg hover:bg-primary-container transition-colors shadow-sm">
-            <span>Continue</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+
+        <footer className="flex items-center justify-between gap-3 border-t border-outline-variant/60 bg-surface-container-low/20 px-5 py-3.5 sm:px-6">
+          <p className="hidden font-body text-body-xs text-on-surface-variant sm:block">You can edit details after adding.</p>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <button type="button" onClick={onClose} className="inline-flex items-center justify-center rounded-full px-4 py-2.5 font-label text-label-md text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Cancel</button>
+            <button type="button" onClick={() => onContinue(selected)} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 font-label text-label-md text-on-primary shadow-sm transition-colors hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span>Continue</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </footer>
       </div>
     </div>
@@ -179,6 +323,7 @@ function AddBlockModal({ open, onClose, onContinue }) {
 
 export default function StoreEditor() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [blocks, setBlocks] = useState([]);
   const [store, setStore] = useState({ handle: '', displayName: '', bio: '', isPublic: true });
   const [loading, setLoading] = useState(true);
@@ -188,6 +333,11 @@ export default function StoreEditor() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBlock, setAiBlock] = useState(null);
+  const [aiBusy, setAiBusy] = useState(null);
+  const [aiError, setAiError] = useState('');
+  const [aiNotice, setAiNotice] = useState('');
 
   const load = async () => {
     setLoading(true); setError('');
@@ -281,6 +431,54 @@ export default function StoreEditor() {
     window.setTimeout(() => setCopied(false), 1600);
   };
 
+  const aiContext = `Store name: ${store.displayName || user?.fullName || user?.name || ''}\nHandle: ${store.handle || ''}\nCurrent bio: ${store.bio || ''}`;
+
+  const writeBioWithAI = async () => {
+    if (aiBusy) return;
+    setAiBusy('bio'); setAiError(''); setAiNotice('');
+    try {
+      const r = await rewriteText({
+        prompt: 'Write a short, friendly store bio (max 280 characters) for this creator. Use the store name and vibe below. Do not mention AI or this request. Return only the bio text.',
+        context: aiContext,
+      });
+      const text = (r && (r.text || r.data?.text)) || '';
+      if (!text) { setAiError('AI returned an empty bio. Please try again.'); return; }
+      const saved = await updateMyStore({ bio: text });
+      if (!saved.ok) { setAiError(saved.error || 'Could not save the bio.'); return; }
+      setStore((s) => ({ ...s, bio: text }));
+      setAiNotice('Store bio updated.');
+    } catch {
+      setAiError('Something went wrong while generating the bio.');
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const rewriteDescriptions = async () => {
+    if (aiBusy) return;
+    const targets = blocks.filter((b) => b.raw?._id);
+    if (!targets.length) { setAiNotice('There are no blocks to rewrite yet.'); return; }
+    setAiBusy('blocks'); setAiError(''); setAiNotice('');
+    let done = 0;
+    for (const block of targets) {
+      try {
+        const r = await rewriteText({
+          prompt: 'Rewrite this product/service description to be clearer and more persuasive. Keep the same facts, type, and price. Return only the description text (max 800 characters).',
+          context: `Title: ${block.title}\nType: ${block.type}\nPrice: ${block.price}\nCurrent description:\n${block.raw?.description || ''}`,
+        });
+        const text = (r && (r.text || r.data?.text)) || '';
+        if (!text) continue;
+        const up = await updateProduct(block.id, { description: text });
+        if (up.ok) done += 1;
+      } catch {
+        // Continue with the remaining blocks.
+      }
+    }
+    setAiNotice(`Rewrote ${done} of ${targets.length} block description${targets.length === 1 ? '' : 's'}.`);
+    await load();
+    setAiBusy(null);
+  };
+
   return (
     <DashboardLayout>
       <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
@@ -290,8 +488,14 @@ export default function StoreEditor() {
               <div className="flex flex-col gap-5">
                 <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary inline-flex items-center justify-center shadow-lg shadow-primary/20 ring-4 ring-primary/[0.06] shrink-0">
-                      <StoreIcon className="h-5 w-5" aria-hidden="true" />
+                    <div className="shrink-0">
+                      {user?.avatar ? (
+                        <img src={user.avatar} alt={store.displayName || 'Store'} className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover shadow-lg shadow-primary/10 ring-4 ring-primary/[0.06]" />
+                      ) : (
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary inline-flex items-center justify-center shadow-lg shadow-primary/20 ring-4 ring-primary/[0.06]">
+                          <StoreIcon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                      )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
@@ -320,6 +524,10 @@ export default function StoreEditor() {
                       <Eye className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
                       <span>Preview</span>
                     </a>
+                    <button type="button" onClick={() => setAiOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-full border border-primary/20 bg-primary-tint/50 px-4 py-2.5 font-label text-label-md text-on-primary-tint hover:bg-primary-tint transition-all shadow-sm shrink-0">
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      <span>AI</span>
+                    </button>
                     <button type="button" onClick={requestPublish} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3 font-label text-label-md hover:bg-primary-container transition-all shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/20 col-span-2 sm:col-span-1">
                       <span>Publish store</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -377,9 +585,13 @@ export default function StoreEditor() {
                     <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-low/40 flex items-center justify-between gap-4 p-4 sm:p-5">
                       <div className="flex items-center min-w-0 gap-4">
                         <div className="relative shrink-0">
-                          <div className="rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center border border-outline-variant shadow-sm w-14 h-14">
-                            <StoreIcon className="h-6 w-6" aria-hidden="true" />
-                          </div>
+                          {user?.avatar ? (
+                            <img src={user.avatar} alt={store.displayName || 'Store'} className="rounded-2xl object-cover border border-outline-variant shadow-sm w-14 h-14" />
+                          ) : (
+                            <div className="rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center border border-outline-variant shadow-sm w-14 h-14">
+                              <StoreIcon className="h-6 w-6" aria-hidden="true" />
+                            </div>
+                          )}
                           <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-surface-container-lowest" aria-hidden="true" />
                         </div>
                         <div className="min-w-0">
@@ -427,6 +639,9 @@ export default function StoreEditor() {
                                 <p className="font-label text-label-sm text-on-surface-variant">Price</p>
                                 <p className="font-title text-on-surface tabular-nums text-title-md">{block.price === 0 ? 'Free' : `£${block.price}`}</p>
                               </div>
+                              <button type="button" onClick={() => setAiBlock(block)} className="inline-flex items-center justify-center rounded-full border border-primary/20 bg-primary-tint/40 p-2 text-on-primary-tint hover:bg-primary-tint transition-colors shrink-0" title={`AI edit ${block.title}`} aria-label={`AI edit ${block.title}`}>
+                                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                              </button>
                               <button type="button" onClick={() => navigate(block.editHref)} className="rounded-full border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:bg-surface-container-low transition-colors px-4 py-2">Edit</button>
                               <button type="button" role="switch" aria-checked={block.active} aria-label={`Toggle ${block.title}`} className={`rounded-full p-0.5 inline-flex transition-colors shrink-0 w-11 h-6 ${block.active ? 'bg-primary justify-end' : 'bg-surface-container-high justify-start'}`} onClick={() => handleToggle(block.id)}>
                                 <span className="rounded-full bg-surface-container-lowest shadow-sm w-5 h-5" />
@@ -459,7 +674,11 @@ export default function StoreEditor() {
                         <div className="p-3.5 bg-[#FCFAFF]">
                           <div className="rounded-[22px] bg-gradient-to-b from-primary-tint/35 to-surface-container-lowest border border-outline-variant/50 p-3.5">
                             <div className="flex items-start gap-3">
-                              <div className="w-14 h-14 rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center border border-white shadow-sm shrink-0"><StoreIcon className="h-6 w-6" aria-hidden="true" /></div>
+                              {user?.avatar ? (
+                                <img src={user.avatar} alt={store.displayName || 'Store'} className="w-14 h-14 rounded-2xl object-cover border border-white shadow-sm shrink-0" />
+                              ) : (
+                                <div className="w-14 h-14 rounded-2xl bg-primary-tint text-primary inline-flex items-center justify-center border border-white shadow-sm shrink-0"><StoreIcon className="h-6 w-6" aria-hidden="true" /></div>
+                              )}
                               <div className="min-w-0">
                                 <p className="font-label text-[9px] uppercase tracking-wide text-primary">Your store</p>
                                 <p className="font-headline text-[22px] leading-[26px] text-on-surface tracking-tight mt-0.5">{store.displayName || 'Your name'}</p>
@@ -497,6 +716,52 @@ export default function StoreEditor() {
       </div>
 
       <AddBlockModal open={addOpen} onClose={() => setAddOpen(false)} onContinue={(type) => { setAddOpen(false); navigate(`/dashboard/products/new?type=${encodeURIComponent(type)}`); }} />
+      {aiBlock ? <BlockAIModal block={aiBlock} onClose={() => setAiBlock(null)} onSaved={() => load()} /> : null}
+      {aiOpen ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-end bg-on-surface/30 p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-title" onClick={(e) => { if (e.target === e.currentTarget) setAiOpen(false); }}>
+          <div className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-surface-container-lowest shadow-2xl sm:h-auto sm:max-h-[85vh] sm:rounded-3xl sm:border sm:border-outline-variant" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-outline-variant/60 bg-surface-container-lowest/95 px-5 py-4 backdrop-blur">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary-tint text-primary"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+                <div>
+                  <h2 id="ai-assistant-title" className="font-headline text-[1.05rem] text-on-surface">AI assistant</h2>
+                  <p className="font-body text-[12px] text-on-surface-variant">Write your bio and polish block descriptions.</p>
+                </div>
+              </div>
+              <button type="button" aria-label="Close AI assistant" onClick={() => setAiOpen(false)} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low">
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-5 p-5">
+              <div className="flex flex-col gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-low/40 p-4">
+                <div>
+                  <p className="font-title text-on-surface text-title-md">Store bio</p>
+                  <p className="font-body text-body-sm text-on-surface-variant mt-1">Generate a short bio from your store name and handle.</p>
+                </div>
+                <button type="button" onClick={writeBioWithAI} disabled={aiBusy === 'bio'} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  {aiBusy === 'bio' ? 'Writing…' : 'Write bio with AI'}
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-low/40 p-4">
+                <div>
+                  <p className="font-title text-on-surface text-title-md">Block descriptions</p>
+                  <p className="font-body text-body-sm text-on-surface-variant mt-1">Rewrite every block description for clarity and persuasion.</p>
+                </div>
+                <button type="button" onClick={rewriteDescriptions} disabled={aiBusy === 'blocks'} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-60">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  {aiBusy === 'blocks' ? 'Rewriting…' : 'Rewrite all descriptions'}
+                </button>
+              </div>
+
+              {aiError ? <p className="rounded-2xl border border-error/20 bg-error-container/30 px-4 py-3 font-body text-body-sm text-error">{aiError}</p> : null}
+              {aiNotice ? <p className="rounded-2xl border border-emerald-500/20 bg-emerald-50 px-4 py-3 font-body text-body-sm text-emerald-800">{aiNotice}</p> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <PublishSuccessModal open={publishOpen} onClose={() => setPublishOpen(false)} />
       <ConfirmModal open={!!confirm} title={confirm?.title || ''} message={confirm?.message || ''} confirmLabel={confirm?.confirmLabel} onConfirm={runConfirm} onClose={() => setConfirm(null)} />
     </DashboardLayout>

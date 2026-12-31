@@ -48,17 +48,27 @@ export async function apiRequest(path, options = {}) {
   } = options;
 
   const token = getAuthToken();
-  const res = await fetch(resolveApiUrl(path), {
-    method,
-    credentials: "include",
-    headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(headers || {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    ...rest,
-  });
+  let res;
+  try {
+    res = await fetch(resolveApiUrl(path), {
+      method,
+      credentials: "include",
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(headers || {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...rest,
+    });
+  } catch (e) {
+    return {
+      ok: false,
+      status: 0,
+      code: "NETWORK_ERROR",
+      error: "Cannot reach the server. Make sure the backend is running on port 7564 and try again.",
+    };
+  }
 
   let payload;
   try {

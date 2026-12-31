@@ -83,9 +83,13 @@ export default function TopBar({ onMenuClick, title, action }) {
           </button>
 
           <Link to="/dashboard/settings/profile" className="inline-flex items-center gap-3 rounded-2xl border border-outline-variant/70 bg-white/80 pl-1 pr-1 sm:pr-3.5 py-1 hover:bg-surface-container-low hover:border-primary/20 transition-all shadow-sm" aria-label="Open profile settings">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary via-violetBrand-600 to-primary-container text-on-primary inline-flex items-center justify-center font-label text-label-sm shadow-sm">
-              {initials}
-            </div>
+{user?.avatar ? (
+              <img src={user.avatar} alt={name} className="w-8 h-8 rounded-xl object-cover ring-1 ring-black/[0.06] shadow-sm" />
+            ) : (
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary via-violetBrand-600 to-primary-container text-on-primary inline-flex items-center justify-center font-label text-label-sm shadow-sm">
+                {initials}
+              </div>
+            )}
             <div className="hidden md:flex flex-col items-start min-w-0">
               <span className="font-label text-label-sm text-on-surface truncate max-w-[140px]">{name}</span>
               <span className="font-body text-[11px] leading-4 text-on-surface-variant truncate max-w-[140px]">{email}</span>

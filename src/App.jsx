@@ -115,6 +115,8 @@ export default function App() {
         <Route path="/dashboard/settings/profile" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/dashboard/settings/billing" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/dashboard/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
+        <Route path="/dashboard/products/new" element={<ProtectedRoute><ProductForm /></ProtectedRoute>} />
+        <Route path="/dashboard/products/:productId/edit" element={<ProtectedRoute><ProductForm /></ProtectedRoute>} />
         <Route path="/dashboard/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
         <Route path="/dashboard/bookings/availability" element={<ProtectedRoute><BookingAvailability /></ProtectedRoute>} />
         <Route path="/dashboard/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />

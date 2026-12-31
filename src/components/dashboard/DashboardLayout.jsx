@@ -130,8 +130,14 @@ function SidebarContent({ collapsed, onCollapse, onNavigate, showCollapse }) {
       <div className={`${collapsed ? 'p-3' : 'p-4'} mt-auto shrink-0`}>
         <div className={`rounded-[20px] border border-outline-variant/60 bg-gradient-to-b from-white to-surface-container-low/50 shadow-sm ${collapsed ? 'p-2' : 'p-3'}`}>
           <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'}`}>
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary via-violetBrand-600 to-primary-container text-on-primary inline-flex items-center justify-center font-label text-label-sm shrink-0 shadow-sm ring-1 ring-white/30">
-              {initials}
+            <div className="shrink-0">
+              {user?.avatar ? (
+                <img src={user.avatar} alt={name} className="w-10 h-10 rounded-2xl object-cover ring-1 ring-black/[0.06] shadow-sm" />
+              ) : (
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary via-violetBrand-600 to-primary-container text-on-primary inline-flex items-center justify-center font-label text-label-sm shadow-sm ring-1 ring-white/30">
+                  {initials}
+                </div>
+              )}
             </div>
             {!collapsed ? (
               <div className="min-w-0 flex-1">

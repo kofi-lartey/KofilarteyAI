@@ -13,3 +13,14 @@ export const listMyStoreBookings = async (params = {}) => {
 export const listMyBookings = async () => apiRequest('/bookings');
 export const getBooking = async (id) => apiRequest(`/bookings/${id}`);
 export const updateStoreBooking = async (id, patch) => apiRequest(`/bookings/store/${id}`, { method: 'PUT', body: { ...patch } });
+
+// Public (no account required) booking flow
+export const createPublicBooking = async (payload) => apiRequest('/bookings/public', { method: 'POST', body: payload });
+export const getPublicAvailability = async (productId, { from, to } = {}) => {
+  const q = new URLSearchParams();
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
+  const qs = q.toString();
+  return apiRequest(`/bookings/availability/${productId}${qs ? `?${qs}` : ''}`);
+};
+export const cancelPublicBooking = async (id, email) => apiRequest(`/bookings/public/${id}/cancel`, { method: 'POST', body: { email } });

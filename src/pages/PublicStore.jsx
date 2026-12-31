@@ -148,10 +148,14 @@ export default function PublicStore() {
               </div>
 
               <div className="flex items-start gap-5">
-                <div className="relative shrink-0">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-headline-md shadow-lg">
-                    {initials(name)}
-                  </div>
+<div className="relative shrink-0">
+                  {store?.avatar ? (
+                    <img src={store.avatar} alt={name} className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover shadow-lg" />
+                  ) : (
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-primary to-primary-container text-on-primary flex items-center justify-center font-headline text-headline-md shadow-lg">
+                      {initials(name)}
+                    </div>
+                  )}
                   <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center shadow-sm">
                     <BadgeCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                   </span>
@@ -260,7 +264,7 @@ export default function PublicStore() {
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <span className={`font-body text-label-sm ${block.dark ? 'text-white/70' : 'text-on-surface-variant'}`}>{block.type === 'booking' ? 'Book instantly' : block.price === 0 ? 'Get it free' : 'Instant access'}</span>
                     {block.type === 'booking' ? (
-                      <Link to={`/store/${storeHandle}/book`} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors ${block.dark ? 'bg-white text-primary hover:bg-white/90' : 'bg-primary text-on-primary hover:bg-primary-container'}`}>
+                      <Link to={`/store/${storeHandle}/book${block.type === 'booking' ? `?product=${block.id}` : ''}`} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors ${block.dark ? 'bg-white text-primary hover:bg-white/90' : 'bg-primary text-on-primary hover:bg-primary-container'}`}>
                         <span>Book now</span>
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                       </Link>

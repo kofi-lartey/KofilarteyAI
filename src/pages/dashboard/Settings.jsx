@@ -34,7 +34,9 @@ import {
   scheduleLabel,
   validateBilling,
 } from '../../settings/billingStore';
-import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
+import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, 
+getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
+import { uploadImage } from '../../lib/uploadsApi';
 
 const TABS = [
   { key: 'profile', label: 'Profile', icon: UserRound },
@@ -111,7 +113,7 @@ const COUNTRIES = [
 const CURRENCIES = ['GBP', 'USD', 'GHS', 'NGN', 'CAD', 'EUR'];
 
 export default function Settings() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -140,6 +142,27 @@ export default function Settings() {
   const [isSavingBilling, setIsSavingBilling] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+
+  const handleAvatarUpload = async (file) => {
+    if (!file) return;
+    setAvatarBusy(true);
+    setAvatarError('');
+    try {
+      const up = await uploadImage(file);
+      if (!up.ok) { setAvatarError(up.error || 'Upload failed.'); return; }
+      const url = up.url || up.data?.url;
+      if (!url) { setAvatarError('Upload did not return an image URL.'); return; }
+      const saved = await updateMyProfile({ avatar: url });
+      if (!saved.ok) { setAvatarError(saved.error || 'Could not save your photo.'); return; }
+      await refreshUser();
+    } catch {
+      setAvatarError('Something went wrong uploading your photo.');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (location.pathname.includes('/billing')) setTab('billing');
@@ -329,15 +352,25 @@ export default function Settings() {
               {tab === 'profile' && (
                 <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest shadow-sm overflow-hidden">
                   <div className="p-6 border-b border-outline-variant/60 flex flex-col sm:flex-row sm:items-center gap-5">
-                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary inline-flex items-center justify-center font-headline text-headline-md shrink-0">{initials}</div>
-                    <div className="flex-1">
-                      <p className="font-title text-title-lg text-on-surface">{store.displayName || 'Your profile'}</p>
-                      <p className="font-body text-body-sm text-on-surface-variant mt-0.5">This appears on your public store and receipts.</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <span className="inline-flex items-center rounded-full bg-surface-container px-3 py-1 font-label text-label-sm text-on-surface-variant">Photo upload coming soon</span>
-                        <span className="inline-flex items-center rounded-full bg-primary-tint px-3 py-1 font-label text-label-sm text-on-primary-tint">Creator account</span>
-                      </div>
+<div className="shrink-0">
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={store.displayName || user?.fullName || 'Profile'} className="w-20 h-20 rounded-2xl object-cover ring-1 ring-black/[0.06] shadow-sm" />
+                    ) : (
+                      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary inline-flex items-center justify-center font-headline text-headline-md shrink-0">{initials}</div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-title text-title-lg text-on-surface">{store.displayName || 'Your profile'}</p>
+                    <p className="font-body text-body-sm text-on-surface-variant mt-0.5">This appears on your public store and receipts.</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <label className={`inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container-low transition-colors ${avatarBusy ? 'opacity-60 pointer-events-none' : ''}`}>
+                        {avatarBusy ? 'Uploading…' : 'Upload photo'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={avatarBusy} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; handleAvatarUpload(f); }} />
+                      </label>
+                      {avatarError ? <span className="font-body text-[12px] text-error">{avatarError}</span> : null}
+                      <span className="inline-flex items-center rounded-full bg-primary-tint px-3 py-1 font-label text-label-sm text-on-primary-tint">Creator account</span>
                     </div>
+                  </div>
                   </div>
                   <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
                     <Field label="Display name" hint="Shown on your store header and checkout.">

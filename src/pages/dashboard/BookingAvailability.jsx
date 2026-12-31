@@ -1,7 +1,8 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { CalendarPlus2, CalendarX2, Clock3, Globe, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import { getMyStore, updateMyStore } from '../../lib/profileApi';
 
 const DAYS = [
   { key: 'mon', label: 'Monday', enabled: true, start: '09:30', end: '17:30' },
@@ -12,25 +13,80 @@ const DAYS = [
   { key: 'sat', label: 'Saturday', enabled: false, start: '09:00', end: '13:00' },
   { key: 'sun', label: 'Sunday', enabled: false, start: '09:00', end: '13:00' },
 ];
+const DAY_LABEL = { mon:'Monday', tue:'Tuesday', wed:'Wednesday', thu:'Thursday', fri:'Friday', sat:'Saturday', sun:'Sunday' };
 const TIME_OPTIONS = ['09:00', '09:30', '10:00', '10:30', '11:00', '12:00', '13:00', '14:00', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'];
-const INITIAL_BLOCKED = [
-  { id: 'b1', date: 'Friday, 15 Jan 2027', note: 'All day · Out of office' },
-  { id: 'b2', date: 'Friday, 22 Jan 2027', note: 'All day · HR Summit speaking' },
-];
+
+function callLengthToMin(v) { return Number(String(v).match(/\d+/)?.[0] || 45); }
+function minToCallLength(m) { return `${m} minutes`; }
+function bufferToMin(v) { if (String(v).toLowerCase().includes('no')) return 0; return Number(String(v).match(/\d+/)?.[0] || 0); }
+function minToBuffer(m) { return m === 0 ? 'No buffer' : `${m} minutes`; }
+function noticeToHours(v) { return Number(String(v).match(/\d+/)?.[0] || 24); }
+function hoursToNotice(h) { return `${h} hours before call`; }
+
+function fmtDate(iso) {
+  try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short', year:'numeric' }); } catch { return iso; }
+}
 
 export default function BookingAvailability() {
   const [days, setDays] = useState(DAYS);
-  const [blocked, setBlocked] = useState(INITIAL_BLOCKED);
+  const [blocked, setBlocked] = useState([]);
   const [callLength, setCallLength] = useState('45 minutes');
   const [buffer, setBuffer] = useState('15 minutes');
   const [notice, setNotice] = useState('24 hours before call');
+  const [timezone, setTimezone] = useState('Europe/London');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [gcalConnected, setGcalConnected] = useState(false);
+
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      try {
+        const r = await getMyStore();
+        if (!on) return;
+        if (r.ok) {
+          const av = r.data?.store?.availability || r.data?.availability;
+          if (av) {
+            setTimezone(av.timezone || 'Europe/London');
+            if (Array.isArray(av.days) && av.days.length) {
+              setDays(av.days.map((d) => ({ key: d.key, label: DAY_LABEL[d.key] || d.key, enabled: !!d.enabled, start: d.start, end: d.end })));
+            }
+            setBlocked((av.blockedDates || []).map((b, i) => ({ id: `b-${i}-${b.date}`, date: b.date, note: b.note || '' })));
+            setCallLength(minToCallLength(Number(av.callLengthMinutes || 45)));
+            setBuffer(minToBuffer(Number(av.bufferMinutes ?? 15)));
+            setNotice(hoursToNotice(Number(av.noticeHours ?? 24)));
+          }
+        }
+      } catch {}
+      if (on) setLoading(false);
+    })();
+    return () => { on = false; };
+  }, []);
 
   const updateDay = (key, patch) => setDays((prev) => prev.map((d) => d.key === key ? { ...d, ...patch } : d));
   const removeBlocked = (id) => setBlocked((prev) => prev.filter((b) => b.id !== id));
-  const addBlocked = () => setBlocked((prev) => [...prev, { id: `b-${Date.now()}`, date: 'Monday, 1 Feb 2027', note: 'All day · Personal day' }]);
-  const save = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+  const addBlocked = () => setBlocked((prev) => [...prev, { id: `b-${Date.now()}`, date: new Date().toISOString().slice(0, 10), note: 'All day · Personal day' }]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const availability = {
+        timezone,
+        days: days.map(({ key, enabled, start, end }) => ({ key, enabled, start, end })),
+        blockedDates: blocked.map(({ date, note }) => ({ date, note })),
+        callLengthMinutes: callLengthToMin(callLength),
+        bufferMinutes: bufferToMin(buffer),
+        noticeHours: noticeToHours(notice),
+      };
+      await updateMyStore({ availability });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {}
+    setSaving(false);
+  };
+
+  if (loading) return <DashboardLayout><div className="flex-1 flex items-center justify-center"><p className="font-body text-body-md text-on-surface-variant">Loading availability…</p></div></DashboardLayout>;
 
   return (
     <DashboardLayout>
@@ -40,12 +96,12 @@ export default function BookingAvailability() {
             <h1 className="font-headline text-headline-md text-on-surface">Availability</h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container text-on-surface-variant px-3 py-1 font-label text-label-sm">
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              Europe/London (GMT)
+              {timezone}
             </span>
           </div>
           <div className="flex items-center gap-gutter-sm shrink-0">
             <Link to="/dashboard/store-editor" className="inline-flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-2.5 font-label text-label-lg hover:bg-surface-container-low">Preview booking page</Link>
-            <button type="button" onClick={save} className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container">{saved ? 'Saved!' : 'Save changes'}</button>
+            <button type="button" onClick={save} disabled={saving} className="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-lg py-2.5 font-label text-label-lg hover:bg-primary-container disabled:opacity-60">{saved ? 'Saved!' : saving ? 'Saving…' : 'Save changes'}</button>
           </div>
         </header>
 
@@ -104,8 +160,8 @@ export default function BookingAvailability() {
                       <div className="flex items-center gap-3">
                         <CalendarX2 className="h-5 w-5 text-secondary shrink-0" aria-hidden="true" />
                         <div className="flex flex-col">
-                          <span className="font-title text-title-md text-on-surface tabular-nums">{item.date}</span>
-                          <span className="font-body text-body-sm text-on-surface-variant">{item.note}</span>
+                          <input type="date" value={item.date} onChange={(e) => setBlocked((prev) => prev.map((b) => b.id === item.id ? { ...b, date: e.target.value } : b))} className="font-title text-title-md text-on-surface tabular-nums border border-outline-variant rounded px-2 py-1" />
+                          <input type="text" value={item.note} onChange={(e) => setBlocked((prev) => prev.map((b) => b.id === item.id ? { ...b, note: e.target.value } : b))} className="font-body text-body-sm text-on-surface-variant border border-outline-variant rounded px-2 py-1 mt-1" placeholder="Note" />
                         </div>
                       </div>
                       <button type="button" aria-label="Remove blocked date" onClick={() => removeBlocked(item.id)} className="text-on-surface-variant hover:text-error p-1">
@@ -113,6 +169,7 @@ export default function BookingAvailability() {
                       </button>
                     </div>
                   ))}
+                  {blocked.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">No blocked dates.</p> : null}
                 </div>
               </section>
             </div>

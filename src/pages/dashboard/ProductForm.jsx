@@ -16,7 +16,7 @@ const FILE_EXT = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|txt|csv|mp4|mp3|mov|m4a)
 const DEFAULTS = {
   'paid-download': { type:'paid-download', kind: 'Paid download', title: 'New digital product', price: '29', fileName: '', fileSize: '', fileUrl: '', filePublicId: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
   'free-download': { type:'free-download', kind: 'Free download', title: 'New free download', price: '0', fileName: '', fileSize: '', fileUrl: '', filePublicId: '', description: '', images: [], variants: [], stock: '', deliveryFee: '', requiresAddress: false, status: 'active' },
-  'booking': { type:'booking', kind:'Booking', title:'1:1 Coaching Session', price:'60', description:'A focused session. Add what buyers should prepare.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active', fileName:'', fileSize:'', fileUrl:'', filePublicId:'' },
+  'booking': { type:'booking', kind:'Booking', title:'1:1 Coaching Session', price:'60', duration:'60', description:'A focused session. Add what buyers should prepare.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active', fileName:'', fileSize:'', fileUrl:'', filePublicId:'' },
   'link': { type:'link', kind:'Link', title:'New link', price:'0', description:'Send visitors to an external link.', images:[], variants:[], stock:'', deliveryFee:'', requiresAddress:false, status:'active', fileName:'', fileSize:'', fileUrl:'', filePublicId:'' },
   'physical': { type: 'physical', kind: 'Physical product', title: 'New physical product', price: '45', description: 'Describe your product, materials, sizing, and what makes it special.', fileName: '', fileSize: '', fileUrl:'', filePublicId:'', images: [], variants: [{ id: 'v1', name: 'Size', options: 'S, M, L, XL' }, { id: 'v2', name: 'Color', options: 'Black, Sand' }], stock: '25', deliveryFee: '4.99', requiresAddress: true, status: 'active' },
 };
@@ -306,6 +306,15 @@ export default function ProductForm() {
                 <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary inline-flex items-center justify-center shrink-0"><Truck className="h-5 w-5" aria-hidden="true" /></div>
                 <div className="flex-1"><p className="font-title text-title-md text-on-surface">Delivery address</p><p className="font-body text-body-sm text-on-surface-variant mt-0.5">Collect a delivery address at checkout for physical orders.</p></div>
                 <button type="button" role="switch" aria-checked={!!form.requiresAddress} onClick={() => set({ requiresAddress: !form.requiresAddress })} className={`mt-1 relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${form.requiresAddress ? 'bg-primary' : 'bg-outline-variant'}`}><span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform mt-0.5 ${form.requiresAddress ? 'translate-x-[22px]' : 'translate-x-0.5'}`} /></button>
+              </div>
+            ) : null}
+
+            {form.type === 'booking' ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface">Duration (minutes)</span>
+                  <input type="number" min="15" step="15" value={form.duration} onChange={(e) => set({ duration: e.target.value })} className="w-full rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary outline-none" />
+                </label>
               </div>
             ) : null}
 
