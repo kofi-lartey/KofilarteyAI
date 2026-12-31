@@ -179,7 +179,7 @@ export default function PublicBookingConfirmed() {
                 </div>
                 <div>
                   <p className="font-headline text-headline-sm text-on-surface">{booking.service}</p>
-                  <p className="font-body text-body-sm text-on-surface-variant mt-0.5">with {booking.coachName} Â· {booking.duration}</p>
+                  <p className="font-body text-body-sm text-on-surface-variant mt-0.5">with {booking.coachName} · {booking.duration}</p>
                 </div>
               </div>
               <span className={`inline-flex items-center self-start gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-sm ${cancelled ? 'bg-surface-container text-on-surface-variant' : 'bg-primary-tint text-on-primary-tint'}`}>
@@ -289,7 +289,7 @@ export default function PublicBookingConfirmed() {
       </main>
 
       <footer className="py-8 text-center font-label text-label-sm text-on-surface-variant">
-        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> Â· Secure booking, no account required</span>
+        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> · Secure booking, no account required</span>
       </footer>
     </div>
   );

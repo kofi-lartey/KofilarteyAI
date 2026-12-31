@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { getPublicProduct } from '../lib/productsApi';
+import { getPublicStore } from '../lib/profileApi';
 import { loadCart, clearCart } from '../store/cartStore';
 
 const inputCls = 'w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3.5 font-body text-body-md text-on-surface outline-none focus:ring-0 focus:border-primary transition-colors placeholder:text-on-surface-variant/60';
 const labelCls = 'font-label text-label-md text-on-surface';
 
-function formatMoney(pence, currency = 'GBP') {
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(pence || 0) / 100);
+function formatMoney(amount, currency = 'GBP') {
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(Number(amount || 0));
 }
 
 export default function PublicProductCheckout() {
@@ -18,6 +19,7 @@ export default function PublicProductCheckout() {
   const cartRoute = !slug || window.location.pathname.endsWith('/checkout') && !slug;
 
   const [product, setProduct] = useState(null);
+  const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(!!slug);
   const [error, setError] = useState('');
   const [cartItems, setCartItems] = useState([]);
@@ -42,6 +44,17 @@ export default function PublicProductCheckout() {
   }, [handle]);
 
   useEffect(() => {
+    let on = true;
+    (async () => {
+      try {
+        const r = await getPublicStore(handle);
+        if (on && r.ok) setStore(r.data?.store || r.store || null);
+      } catch {}
+    })();
+    return () => { on = false; };
+  }, [handle]);
+
+  useEffect(() => {
     if (!slug) { setLoading(false); return; }
     let on = true;
     (async () => {
@@ -50,8 +63,9 @@ export default function PublicProductCheckout() {
       try {
         const r = await getPublicProduct(handle, slug);
         if (!on) return;
-        if (!r.ok || !r.data?.product) { setError(r.error || 'Product not found.'); setProduct(null); }
-        else setProduct(r.data.product);
+        const p = r.data?.product || r.product;
+        if (!r.ok || !p) { setError(r.error || 'Product not found.'); setProduct(null); }
+        else setProduct(p);
       } catch (e) {
         if (on) { setError(e.message || 'Failed to load product.'); setProduct(null); }
       } finally {
@@ -73,7 +87,7 @@ export default function PublicProductCheckout() {
 
   const isCartMode = !slug && cartLoaded && cartItems.length > 0;
   const lineItems = slug
-    ? (product ? [{ title: product.title, subtitle: product.subtitle || product.description || 'Product', price: Number(product.price || 0), qty: 1, image: product.images?.[0]?.url || product.image || '', slug: product.slug, type: product.type, productId: product._id }] : [])
+    ? (product ? [{ title: product.title, subtitle: product.subtitle || product.description || 'Product', price: Number(product.price || 0) / 100, qty: 1, image: product.images?.[0]?.url || product.image || '', slug: product.slug, type: product.type, productId: product._id }] : [])
     : (cartItems || []).map((i) => ({ title: i.title, subtitle: i.subtitle || 'Product', price: Number(i.price || 0), qty: Number(i.qty || 1), image: i.image || '', slug: i.slug || '', type: i.type || '', productId: i.product || i.id }));
   const total = lineItems.reduce((sum, i) => sum + i.price * i.qty, 0);
   const isSingle = lineItems.length === 1;
@@ -162,10 +176,15 @@ export default function PublicProductCheckout() {
 
       <header className="sticky top-0 z-30 border-b border-outline-variant/50 bg-[#FCFAFF]/85 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to={`/store/${handle}`} className="inline-flex items-center min-w-0" aria-label="Store home">
-            <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
-            </span>
+          <Link to={`/store/${handle}`} className="inline-flex items-center min-w-0 gap-2.5" aria-label="Store home">
+            {store?.avatar ? (
+              <img src={store.avatar} alt={store?.displayName || store?.name || handle} className="w-8 h-8 rounded-lg object-cover shadow-sm" />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm font-label text-label-sm">
+                {(store?.displayName || store?.name || handle || 'S').split(' ').filter(Boolean).slice(0,2).map((w) => w[0]).join('').toUpperCase()}
+              </span>
+            )}
+            <span className="font-headline text-title-lg text-on-surface tracking-tight">{store?.displayName || store?.name || handle}</span>
           </Link>
           <div className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant">
             <Lock className="h-4 w-4 text-primary" aria-hidden="true" />

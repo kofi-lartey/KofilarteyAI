@@ -29,12 +29,12 @@ export default function PublicProductLanding() {
           getPublicStore(handle),
         ]);
         if (!on) return;
-        if (!pRes.ok || !pRes.data?.product) {
+        if (!pRes.ok || !(pRes.data?.product || pRes.product)) {
           setError(pRes.error || 'Product not found.');
           setLoading(false);
           return;
         }
-        setProduct(pRes.data.product);
+        setProduct(pRes.data?.product || pRes.product);
         setStore(sRes.ok ? (sRes.data?.store || sRes.store || null) : null);
       } catch (e) {
         if (on) setError(e.message || 'Failed to load product.');
@@ -95,11 +95,15 @@ export default function PublicProductLanding() {
 
       <header className="sticky top-0 z-30 border-b border-outline-variant/50 bg-[#FCFAFF]/85 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to={`/store/${handle}`} className="inline-flex items-center min-w-0" aria-label="Store home">
-            <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
-            </span>
-            <span className="ml-2 font-headline text-title-lg text-on-surface tracking-tight">{coachName}</span>
+          <Link to={`/store/${handle}`} className="inline-flex items-center min-w-0 gap-2.5" aria-label="Store home">
+            {store?.avatar ? (
+              <img src={store.avatar} alt={coachName} className="w-8 h-8 rounded-lg object-cover shadow-sm" />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center shadow-sm font-label text-label-sm">
+                {(coachName || 'S').split(' ').filter(Boolean).slice(0,2).map((w) => w[0]).join('').toUpperCase()}
+              </span>
+            )}
+            <span className="font-headline text-title-lg text-on-surface tracking-tight">{coachName}</span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
             <Link to={`/store/${handle}`} className="hidden sm:inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-variant hover:text-primary transition-colors">
@@ -208,15 +212,19 @@ export default function PublicProductLanding() {
       <footer className="border-t border-outline-variant/60 bg-surface-container-lowest/60">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="currentColor" /><path d="M13 11.5L19.5 4.5C20.1 3.9 21 4.3 21 5.1V18.9C21 19.7 20.1 20.1 19.5 19.5L13 12.5C12.7 12.2 12.7 11.8 13 11.5Z" fill="#DDD6FE" /></svg>
-            </span>
+            {store?.avatar ? (
+              <img src={store.avatar} alt={coachName} className="w-8 h-8 rounded-lg object-cover shadow-sm" />
+            ) : (
+              <span className="w-8 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm">
+                {(coachName || 'S').split(' ').filter(Boolean).slice(0,2).map((w) => w[0]).join('').toUpperCase()}
+              </span>
+            )}
             <div>
               <p className="font-headline text-title-lg text-on-surface">{coachName}</p>
               <p className="font-body text-label-sm text-on-surface-variant">Creator store</p>
             </div>
           </div>
-          <p className="font-body text-label-sm text-on-surface-variant">Powered by <span className="font-title text-on-surface">kofiLartey</span> Â· Secure digital delivery</p>
+          <p className="font-body text-label-sm text-on-surface-variant">Powered by <span className="font-title text-on-surface">kofiLartey</span> · Secure digital delivery</p>
         </div>
       </footer>
     </div>

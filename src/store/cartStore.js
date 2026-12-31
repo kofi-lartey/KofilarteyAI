@@ -1,41 +1,34 @@
-import { apiRequest } from "../lib/api";
+const KEY = 'kl_cart_v1';
 
-const CART_BASE = "/cart";
-
-function cartPath(path = "") {
-  return `${CART_BASE}${path}`;
-}
-
-function mapItems(items = []) {
-  return items.map((item) => ({
-    ...item,
-    id: item._id ? item._id.toString() : item.id,
-  }));
-}
-
-async function request(path, options = {}) {
-  const result = await apiRequest(cartPath(path), options);
-  if (!result.ok) {
-    throw new Error(result.error || `Cart request failed: ${result.status}`);
+function read() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const items = raw ? JSON.parse(raw) : [];
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
   }
-  return { data: result };
+}
+
+function write(items) {
+  localStorage.setItem(KEY, JSON.stringify(items));
+  notify();
+  return items;
 }
 
 let listeners = [];
 function notify() {
   listeners.forEach((fn) => fn());
+  try { window.dispatchEvent(new CustomEvent('kl:cart-updated')); } catch {}
 }
 
 export function subscribe(fn) {
   listeners.push(fn);
-  return () => {
-    listeners = listeners.filter((f) => f !== fn);
-  };
+  return () => { listeners = listeners.filter((f) => f !== fn); };
 }
 
 export async function loadCart() {
-  const { data } = await request("/");
-  return mapItems(data.items);
+  return read();
 }
 
 export function cartCount(items = []) {
@@ -47,39 +40,39 @@ export function cartTotal(items = []) {
 }
 
 export async function addToCart(item) {
-  const { data } = await request("/items", {
-    method: "POST",
-    body: JSON.stringify({
-      product: item.id,
-      title: item.title,
+  const items = read();
+  const id = item.id || item.product || item.productId;
+  const idx = items.findIndex((i) => i.id === id);
+  if (idx >= 0) {
+    items[idx] = { ...items[idx], qty: Math.min(99, Number(items[idx].qty || 0) + Number(item.qty || 1)) };
+  } else {
+    items.push({
+      id,
+      product: id,
+      title: item.title || 'Product',
       price: Number(item.price || 0),
-      qty: Number(item.qty || 1),
+      qty: Math.max(1, Number(item.qty || 1)),
       image: item.image || null,
-    }),
-  });
-  notify();
-  return mapItems(data.items);
+      slug: item.slug || '',
+      type: item.type || '',
+      handle: item.handle || '',
+      subtitle: item.subtitle || '',
+    });
+  }
+  return write(items);
 }
 
 export async function updateCartQty(id, qty) {
-  const { data } = await request(`/items/${id}`, {
-    method: "PUT",
-    body: JSON.stringify({ qty }),
-  });
-  notify();
-  return mapItems(data.items);
+  const next = Math.max(1, Math.min(99, Number(qty || 1)));
+  const items = read().map((i) => (i.id === id ? { ...i, qty: next } : i));
+  return write(items);
 }
 
 export async function removeFromCart(id) {
-  const { data } = await request(`/items/${id}`, {
-    method: "DELETE",
-  });
-  notify();
-  return mapItems(data.items);
+  const items = read().filter((i) => i.id !== id);
+  return write(items);
 }
 
 export async function clearCart() {
-  await request("/", { method: "DELETE" });
-  notify();
-  return [];
+  return write([]);
 }

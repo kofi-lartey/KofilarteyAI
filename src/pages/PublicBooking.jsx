@@ -341,7 +341,7 @@ export default function PublicBooking() {
         </main>
 
       <footer className="py-8 text-center font-label text-label-sm text-on-surface-variant">
-        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> Â· Secure booking, no account required</span>
+        <span>Powered by <Link to="/" className="text-primary hover:underline">kofiLartey</Link> · Secure booking, no account required</span>
       </footer>
     </div>
   );

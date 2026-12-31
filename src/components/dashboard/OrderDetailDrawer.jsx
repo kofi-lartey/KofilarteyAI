@@ -53,7 +53,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <span className="w-11 h-11 rounded bg-primary-tint text-on-primary-tint inline-flex items-center justify-center shrink-0"><FileText className="h-5 w-5" aria-hidden="true" /></span>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="font-title text-title-md text-on-surface">{order.product}</span>
-                    <span className="font-body text-body-sm text-on-surface-variant">Paid download Â· PDF &amp; DOCX Â· 2 of 5 downloads used</span>
+                    <span className="font-body text-body-sm text-on-surface-variant">Paid download Â� PDF &amp; DOCX Â� 2 of 5 downloads used</span>
                   </div>
                 </div>
                 <div className="pt-gutter-sm border-t border-outline-variant/60 flex flex-col gap-1.5 font-body text-body-sm tabular-nums">
@@ -100,7 +100,7 @@ export default function OrderDetailDrawer({ order, billing, onClose, onResend, o
                   <h3 className="font-title text-title-md text-on-surface">{payoutReady ? `Refund ${formatMoney(amount, currency)} to ${order.name}?` : 'Payout setup required for refunds'}</h3>
                   <p className="font-body text-body-sm text-on-surface-variant">
                     {payoutReady
-                      ? `This returns ${formatMoney(amount, currency)} to Visa â€¢â€¢â€¢â€¢ 4242 via ${provider} and immediately revokes file download access. This cannot be undone.`
+                      ? `This returns ${formatMoney(amount, currency)} to Visa •••• 4242 via ${provider} and immediately revokes file download access. This cannot be undone.`
                       : `Connect and verify a payout account in Settings > Billing before issuing refunds through ${provider}. You can still review the order details now.`}
                   </p>
                 </div>

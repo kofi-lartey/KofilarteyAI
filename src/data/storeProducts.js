@@ -1,6 +1,10 @@
 export const PRODUCTS = {};
 
-export function formatMoney(n) { return '£' + n; }
+export function formatMoney(n, currency = 'GBP') {
+  const amount = Number(n || 0);
+  if (currency === 'GBP') return `£${amount.toFixed(2).replace(/\\.00$/, '')}`;
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount);
+}
 
 export function downloadText(filename, content) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -17,3 +21,4 @@ export function downloadText(filename, content) {
 export function readJson(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
 }
+

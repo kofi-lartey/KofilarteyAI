@@ -458,7 +458,7 @@ export default function Settings() {
                         </div>
                         <span className="inline-flex items-center rounded-full bg-primary-tint text-on-primary-tint px-3 py-1 font-label text-label-sm">Active</span>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">Â£0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">�0</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
                       <ul className="flex flex-col gap-2">
                         {['Public store page', 'Digital products & bookings', 'Order tracking', 'AI content suggestions'].map((f) => (
                           <li key={f} className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant"><Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{f}</li>
@@ -482,8 +482,8 @@ export default function Settings() {
                       <div className="rounded-md bg-surface-container-low border border-outline-variant/60 p-4 flex flex-col gap-2.5">
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Destination</span><span className="font-title text-on-surface text-right">{billing.payout.accountLabel || 'No payout account connected'}</span></div>
                         <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Schedule</span><span className="font-title text-on-surface">{scheduleLabel(billing.payout.schedule)}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : 'â€”'}</span></div>
-                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : 'â€”'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Next payout</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? nextPayoutLabel(billing) : '—'}</span></div>
+                        <div className="flex justify-between gap-4 font-body text-body-sm"><span className="text-on-surface-variant">Estimated amount</span><span className="font-title text-on-surface tabular-nums">{payoutReady ? formatMoney(2712.4, billing.currency) : '—'}</span></div>
                       </div>
 
                       <div className="flex flex-wrap gap-2">
@@ -519,7 +519,7 @@ export default function Settings() {
                             <AlertTriangle className="h-4 w-4 text-error mt-0.5 shrink-0" aria-hidden="true" />
                             <div>
                               <p className="font-title text-title-md text-on-surface">Disconnect payout account?</p>
-                              <p className="font-body text-body-sm text-on-surface-variant mt-0.5">Sales payouts will be paused until a payout account is connected again. You canâ€™t disconnect while payouts are pending.</p>
+                              <p className="font-body text-body-sm text-on-surface-variant mt-0.5">Sales payouts will be paused until a payout account is connected again. You can't disconnect while payouts are pending.</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">

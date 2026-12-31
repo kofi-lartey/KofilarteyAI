@@ -8,6 +8,7 @@ export default function CartDrawer({ open, onClose, currency = 'GBP', onCheckout
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!open) return;
     let mounted = true;
     const sync = async () => {
       try {
@@ -20,8 +21,9 @@ export default function CartDrawer({ open, onClose, currency = 'GBP', onCheckout
       }
     };
     sync();
-    return () => { mounted = false; };
-  }, []);
+    window.addEventListener('kl:cart-updated', sync);
+    return () => { mounted = false; window.removeEventListener('kl:cart-updated', sync); };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

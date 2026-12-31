@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, Calendar, Download, ExternalLink, Globe, Mail, ShoppingBag, Sparkles, Star } from 'lucide-react';
 import CartDrawer from '../components/store/CartDrawer';
 import { addToCart, cartCount, loadCart } from '../store/cartStore';
@@ -24,6 +24,11 @@ function normalizeImages(b) {
 
 function mapProduct(p) {
   const price = Number(p.price || 0) / 100;
+  const stock = Number(p.stock ?? 0);
+  const deliveryFee = Number(p.deliveryFee || 0) / 100;
+  const isPhysical = p.type === 'physical';
+  const stockLabel = isPhysical ? (stock > 0 ? `${stock} in stock` : 'Out of stock') : '';
+  const deliveryLabel = isPhysical ? (deliveryFee > 0 ? `Delivery £${deliveryFee.toFixed(2).replace(/\.00$/, '')}` : 'Free delivery') : '';
   return {
     id: p._id,
     slug: p.slug,
@@ -38,7 +43,10 @@ function mapProduct(p) {
     dark: p.type === 'booking',
     meta: p.type === 'booking' ? `${p.duration || 60} min session` : '',
     requiresAddress: !!p.requiresAddress,
-    deliveryFee: Number(p.deliveryFee || 0) / 100,
+    deliveryFee,
+    stock,
+    stockLabel,
+    deliveryLabel,
   };
 }
 
@@ -94,9 +102,11 @@ export default function PublicStore() {
     return () => { window.removeEventListener('kl:cart-updated', sync); window.removeEventListener('storage', sync); window.removeEventListener('focus', sync); };
   }, []);
 
-  const onAddToCart = (block) => {
+  const onAddToCart = async (block) => {
+    if (block.type === 'physical' && Number(block.stock || 0) <= 0) return;
     const image = block.images?.[0]?.url || block.image || '';
-    addToCart({ id: block.id, title: block.title, price: block.price || 0, subtitle: block.subtitle, image, slug: block.slug || '', type: block.type || 'paid-download', qty: 1, handle: storeHandle });
+    await addToCart({ id: block.id, title: block.title, price: block.price || 0, subtitle: block.subtitle, image, slug: block.slug || '', type: block.type || 'paid-download', qty: 1, handle: storeHandle });
+    setCartItems(await loadCart());
     setCartOpen(true);
   };
 
@@ -231,7 +241,7 @@ export default function PublicStore() {
           {!loading && !error && products.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/40 px-6 py-10 text-center">
               <p className="font-title text-title-lg text-on-surface">No products yet</p>
-              <p className="font-body text-body-sm text-on-surface-variant mt-1">This store hasn’t published any products.</p>
+              <p className="font-body text-body-sm text-on-surface-variant mt-1">This store hasn't published any products.</p>
             </div>
           ) : null}
 
@@ -260,6 +270,12 @@ export default function PublicStore() {
                     </div>
                     <p className={`font-body text-body-sm ${block.dark ? 'text-white/80' : 'text-on-surface-variant'}`}>{block.subtitle}</p>
                     {block.meta ? <p className={`font-label text-label-sm ${block.dark ? 'text-white/75' : 'text-on-surface-variant'}`}>{block.meta}</p> : null}
+                    {block.type === 'physical' ? (
+                      <div className={`mt-2 flex flex-wrap gap-2 ${block.dark ? 'text-white/80' : ''}`}>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-sm border ${block.dark ? 'border-white/20 bg-white/10 text-white' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'}`}>{block.stockLabel}</span>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-sm border ${block.dark ? 'border-white/20 bg-white/10 text-white' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'}`}>{block.deliveryLabel}</span>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <span className={`font-body text-label-sm ${block.dark ? 'text-white/70' : 'text-on-surface-variant'}`}>{block.type === 'booking' ? 'Book instantly' : block.price === 0 ? 'Get it free' : 'Instant access'}</span>
@@ -270,18 +286,22 @@ export default function PublicStore() {
                       </Link>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => onAddToCart(block)} className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-label text-label-md transition-colors border ${block.dark ? 'border-white/30 text-white hover:bg-white/10' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low'}`}>
+                        <button type="button" onClick={() => onAddToCart(block)} disabled={block.type === 'physical' && Number(block.stock || 0) <= 0} className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-label text-label-md transition-colors border ${block.dark ? 'border-white/30 text-white hover:bg-white/10' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low'} disabled:opacity-50 disabled:cursor-not-allowed`}>
                           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                           <span>Add</span>
                         </button>
                         {block.slug ? (
-                          <Link to={`/store/${storeHandle}/products/${block.slug}`} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors ${block.dark ? 'bg-white text-primary hover:bg-white/90' : 'bg-primary text-on-primary hover:bg-primary-container'}`}>
-                            <span>{block.price === 0 ? 'Get free' : 'Buy now'}</span>
-                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                          </Link>
+                          block.type === 'physical' && Number(block.stock || 0) <= 0 ? (
+                            <span className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md border border-outline-variant bg-surface-container text-on-surface-variant cursor-not-allowed">Out of stock</span>
+                          ) : (
+                            <Link to={`/store/${storeHandle}/products/${block.slug}`} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors ${block.dark ? 'bg-white text-primary hover:bg-white/90' : 'bg-primary text-on-primary hover:bg-primary-container'}`}>
+                              <span>{block.price === 0 ? 'Get free' : 'Buy now'}</span>
+                              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            </Link>
+                          )
                         ) : (
-                          <button type="button" onClick={() => onAddToCart(block)} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors bg-primary text-on-primary hover:bg-primary-container">
-                            <span>Buy now</span>
+                          <button type="button" onClick={() => onAddToCart(block)} disabled={block.type === 'physical' && Number(block.stock || 0) <= 0} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-label text-label-md transition-colors bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span>{block.type === 'physical' && Number(block.stock || 0) <= 0 ? 'Out of stock' : 'Buy now'}</span>
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                           </button>
                         )}
