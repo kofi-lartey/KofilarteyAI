@@ -240,37 +240,22 @@ export default function PublicProductCheckout() {
                 <span className="w-9 h-9 rounded-full bg-primary-tint text-primary inline-flex items-center justify-center font-label text-label-md">2</span>
                 <div>
                   <h2 className="font-headline text-headline-sm text-on-surface">Payment</h2>
-                  <p className="font-body text-body-sm text-on-surface-variant">Card details are encrypted. This is a demo checkout.</p>
+                  <p className="font-body text-body-sm text-on-surface-variant">You'll be redirected to Paystack to complete payment securely.</p>
                 </div>
               </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className={labelCls}>Name on card</span>
-                <input value={nameOnCard} onChange={(e) => setNameOnCard(e.target.value)} autoComplete="cc-name" placeholder="Alex Morgan" className={`${inputCls} ${touched && !nameOnCardOk ? 'border-error' : ''}`} />
-                {touched && !nameOnCardOk ? <span className="font-body text-label-sm text-error">Enter the name on your card.</span> : null}
-              </label>
-
-              <label className="flex flex-col gap-1.5 mt-4">
-                <span className={labelCls}>Card number</span>
-                <input value={card} onChange={(e) => setCard(e.target.value)} autoComplete="cc-number" placeholder="1234 1234 1234 1234" className={`${inputCls} ${touched && !cardOk ? 'border-error' : ''}`} />
-                {touched && !cardOk ? <span className="font-body text-label-sm text-error">Enter a valid card number.</span> : null}
-              </label>
-
-              <div className="grid grid-cols-2 gap-4 mt-4">
-                <label className="flex flex-col gap-1.5">
-                  <span className={labelCls}>Expiry</span>
-                  <input value={exp} onChange={(e) => setExp(e.target.value)} autoComplete="cc-exp" placeholder="MM / YY" className={`${inputCls} ${touched && !expOk ? 'border-error' : ''}`} />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className={labelCls}>CVC</span>
-                  <input value={cvc} onChange={(e) => setCvc(e.target.value)} autoComplete="cc-csc" placeholder="123" className={`${inputCls} ${touched && !cvcOk ? 'border-error' : ''}`} />
-                </label>
+              <div className="rounded-2xl bg-primary-tint/30 border border-primary/10 p-4 flex flex-col gap-2.5">
+                {['Card, bank transfer, and mobile money options are handled by Paystack', 'Your card details are never stored on kofiLartey', "You'll return here automatically after payment"].map((t) => (
+                  <div key={t} className="flex items-start gap-2.5 font-body text-body-sm text-on-surface-variant"><CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />{t}</div>
+                ))}
               </div>
 
+              {payError ? <div className="mt-4 rounded-xl border border-error/20 bg-error-container/20 px-4 py-3 font-body text-body-sm text-error">{payError}</div> : null}
+
               <button type="submit" disabled={!canPay} className="mt-6 w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-gutter-lg py-4 font-label text-label-lg hover:bg-primary-container shadow-md shadow-primary/15 transition-all disabled:opacity-60 disabled:cursor-not-allowed">
-                {paying ? <span className="inline-flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden="true" />Processing payment...</span> : <><Lock className="h-4 w-4" aria-hidden="true" /><span>Pay {formatMoney(total, currency)}</span></>}
+                {paying ? <span className="inline-flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden="true" />Redirecting to Paystack...</span> : <><Lock className="h-4 w-4" aria-hidden="true" /><span>Pay {formatMoney(total, currency)}</span></>}
               </button>
-              <p className="text-center font-body text-label-sm text-on-surface-variant mt-3 flex items-center justify-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Secure payment · Instant delivery</p>
+              <p className="text-center font-body text-label-sm text-on-surface-variant mt-3 flex items-center justify-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Secure payment via Paystack</p>
             </section>
           </form>
 
@@ -300,7 +285,7 @@ export default function PublicProductCheckout() {
               </div>
 
               <div className="mt-6 rounded-2xl bg-primary-tint/30 border border-primary/10 p-4 flex flex-col gap-2.5">
-                {['Instant download after payment', 'Email receipt + access copy', 'Secure checkout (demo)'].map((t) => (
+                {['Instant download after payment', 'Email receipt + access copy', 'Secure checkout via Paystack'].map((t) => (
                   <div key={t} className="flex items-center gap-2.5 font-body text-body-sm text-on-surface-variant"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{t}</div>
                 ))}
               </div>

@@ -32,6 +32,22 @@ function ProductIcon({ block }) {
   return <Icon className={`h-5 w-5 ${block.dark ? 'text-white' : 'text-primary'}`} aria-hidden="true" />;
 }
 
+function CardStars({ rating = 0, count = 0, dark = false }) {
+  const r = Math.max(0, Math.min(5, Number(rating || 0)));
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="inline-flex items-center gap-0.5" aria-label={`${r.toFixed(1)} out of 5 stars`}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Star key={n} className={`h-3.5 w-3.5 ${r >= n - 0.25 ? 'fill-amber-400 text-amber-400' : (dark ? 'text-white/35' : 'text-outline-variant/70')}`} aria-hidden="true" />
+        ))}
+      </div>
+      <span className={`font-label text-[11px] ${dark ? 'text-white/75' : 'text-on-surface-variant'}`}>
+        {count > 0 ? `${r.toFixed(1)} · ${count} ${count === 1 ? 'customer' : 'customers'}` : 'No reviews yet'}
+      </span>
+    </div>
+  );
+}
+
 function normalizeImages(b) {
   const list = Array.isArray(b?.images) ? b.images : [];
   const normalized = list.map((img) => (typeof img === 'string' ? { url: img } : img)).filter((img) => img && img.url);
@@ -380,6 +396,7 @@ export default function PublicStore() {
                       <span className={`font-headline text-title-lg tabular-nums shrink-0 ${block.dark ? 'text-white' : 'text-on-surface'}`}>{block.price === 0 ? 'Free' : `£${block.price}`}</span>
                     </div>
                     <p className={`font-body text-body-sm ${block.dark ? 'text-white/80' : 'text-on-surface-variant'}`}>{block.subtitle}</p>
+                    <CardStars rating={block.ratingAverage} count={block.ratingCount} dark={block.dark} />
                     {block.meta ? <p className={`font-label text-label-sm ${block.dark ? 'text-white/75' : 'text-on-surface-variant'}`}>{block.meta}</p> : null}
                     {block.type === 'physical' ? (
                       <div className={`mt-2 flex flex-wrap gap-2 ${block.dark ? 'text-white/80' : ''}`}>
