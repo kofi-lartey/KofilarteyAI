@@ -1,132 +1,219 @@
-import { useCallback, useEffect, useState } from 'react';
-import { LogOut } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  BarChart3,
+  BadgePercent,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  LogOut,
+  MessageSquareWarning,
+  Monitor,
+  Repeat2,
+  ScrollText,
+  Settings,
+  Users,
+  Wallet,
+  Landmark,
+  X,
+} from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../onboarding/BrandMark';
+import { useAuth } from '../../auth/AuthContext';
+
+const AdminMenuContext = createContext({ openMobile: () => {} });
+export const useAdminMenu = () => useContext(AdminMenuContext);
 
 const NAV_GROUPS = [
   {
     label: 'Overview',
     items: [
-      { key: 'dashboard', label: 'Dashboard', href: '/admin/dashboard', icon: 'LayoutDashboard' },
-      { key: 'analytics', label: 'Analytics', href: '/admin/analytics', icon: 'BarChart3' },
+      { key: 'overview', label: 'Dashboard', href: '/admin/overview', icon: BarChart3 },
+      { key: 'monitoring', label: 'Monitoring', href: '/admin/monitoring', icon: Monitor },
     ],
   },
   {
-    label: 'Store',
+    label: 'Finance',
     items: [
-      { key: 'products', label: 'Products', href: '/admin/products', icon: 'Package' },
-      { key: 'orders', label: 'Orders', href: '/admin/orders', icon: 'ShoppingCart' },
-      { key: 'customers', label: 'Customers', href: '/admin/customers', icon: 'Users' },
+      { key: 'transactions', label: 'Transactions', href: '/admin/finance/transactions', icon: Landmark },
+      { key: 'refunds', label: 'Refunds', href: '/admin/refunds', icon: Repeat2 },
+      { key: 'disbursements', label: 'Disbursements', href: '/admin/disbursements', icon: Wallet },
     ],
   },
   {
-    label: 'Settings',
+    label: 'Users',
     items: [
-      { key: 'settings', label: 'Settings', href: '/admin/settings', icon: 'Settings' },
-      { key: 'billing', label: 'Billing', href: '/admin/billing', icon: 'CreditCard' },
+      { key: 'users', label: 'Users', href: '/admin/users', icon: Users },
+      { key: 'links', label: 'User Links', href: '/admin/user-links', icon: Link2 },
+      { key: 'reviews', label: 'Reviews & Comments', href: '/admin/reviews', icon: MessageSquareWarning },
+    ],
+  },
+  {
+    label: 'Plans',
+    items: [{ key: 'plans', label: 'Plans & Pricing', href: '/admin/plans', icon: BadgePercent }],
+  },
+  {
+    label: 'System',
+    items: [
+      { key: 'audit', label: 'Audit Log', href: '/admin/audit', icon: ScrollText },
+      { key: 'settings', label: 'Settings', href: '/admin/settings', icon: Settings },
     ],
   },
 ];
 
-function IconMap({ name }) {
-  const icons = {
-    LayoutDashboard: () => <svg className="h-4 w-4" aria-hidden="true"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    BarChart3: () => <svg className="h-4 w-4" aria-hidden="true"><line x1="12" y1="20" x2="12" y2="10" stroke="currentColor" strokeWidth="2"/><line x1="18" y1="20" x2="18" y2="4" stroke="currentColor" strokeWidth="2"/><line x1="22" y1="20" x2="22" y2="14" stroke="currentColor" strokeWidth="2"/><line x1="16" y1="20" x2="16" y2="6" stroke="currentColor" strokeWidth="2"/><line x1="8" y1="20" x2="8" y2="16" stroke="currentColor" strokeWidth="2"/></svg>,
-    Package: () => <svg className="h-4 w-4" aria-hidden="true"><path d="M16 5V1l-6-1.273M6 15.273L19 18v-1.273M13 3l6 2M6 8L3 9.725M3 14l3.5 1.786M5 20l4-2M4 5l3 .375" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    ShoppingCart: () => <svg className="h-4 w-4" aria-hidden="true"><circle cx="8" cy="21" r="1" stroke="currentColor" strokeWidth="2"/><circle cx="19" cy="21" r="1" stroke="currentColor" strokeWidth="2"/><path d="M2.05 2.05h2l1.66 1.66h3.11l1.66-1.66h3.49l1.66 1.66h2l1.66-1.66L15.55 11l-1.66 1.66H9.89l-1.66-1.66L3.39 11z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M2 11h20l-1.05 1.05L19 14l-2.37-2.37-0.64-0.64L14.48 11H6.52L4.94 11z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    Users: () => <svg className="h-4 w-4" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="2"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    Settings: () => <svg className="h-4 w-4" aria-hidden="true"><path d="M12.22 9.22a4.44 4.44 0 11-7.78 0 4.44 4.44 0 017.78 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M18.48 5.14a6 6 0 01-3.42 0 6 6 0 00-3.42 0M12.22 16.22a4.44 4.44 0 11-7.78 0 4.44 4.44 0 017.78 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M18.48 20.36a6 6 0 01-3.42 0 6 6 0 00-3.42 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M20.54 15.34a4.44 4.44 0 01-7.78 0 4.44 4.44 0 00-7.78 0M12.45 7.32a6 6 0 01-3.17 0 6 6 0 00-3.17 0M8.14 19.16a6 6 0 01-3.17 0 6 6 0 00-3.17 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    CreditCard: () => <svg className="h-4 w-4" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" stroke="currentColor" strokeWidth="2"/><line x1="1" y1="10" x2="23" y2="10" stroke="currentColor" strokeWidth="2"/></svg>,
+function getInitials(name, email) {
+  const src = (name || '').trim() || (email || '').split('@')[0] || 'S A';
+  const parts = src.split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] || 'S') + (parts[1]?.[0] || parts[0]?.[1] || 'A')).toUpperCase();
+}
+
+function SidebarContent({ collapsed, onCollapse, onNavigate, showCollapse }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const name = user?.name || user?.fullName || 'Super Admin';
+  const email = user?.email || 'Admin workspace';
+  const initials = useMemo(() => getInitials(name, user?.email), [name, user?.email]);
+
+  const handleSignOut = async () => {
+    await logout();
+    onNavigate?.();
+    navigate('/login', { replace: true });
   };
-  const Comp = icons[name] || icons.LayoutDashboard;
-  return <Comp />;
+
+  return (
+    <>
+      <div className={`flex items-center ${collapsed ? 'justify-center px-3' : 'justify-between px-5'} py-5 shrink-0`}>
+        <Link to="/" onClick={onNavigate} className="flex items-center gap-3 min-w-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Go to homepage">
+          {collapsed ? (
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-50 to-violet-100 border border-primary/10 inline-flex items-center justify-center shrink-0 shadow-sm">
+              <BrandMark className="h-6 w-6" />
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <img src="/kofilartey-logo.png" alt="kofiLartey" className="h-8 w-auto" draggable="false" />
+              <div className="mt-2 inline-flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <p className="font-body text-[11px] tracking-[0.04em] text-on-surface-variant truncate">Admin workspace</p>
+              </div>
+            </div>
+          )}
+        </Link>
+        {showCollapse && !collapsed ? (
+          <button type="button" onClick={() => onCollapse(true)} aria-label="Collapse sidebar" className="hidden lg:inline-flex items-center justify-center rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+        {!showCollapse && !collapsed ? (
+          <button type="button" onClick={onNavigate} aria-label="Close menu" className="inline-flex lg:hidden items-center justify-center rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      {showCollapse && collapsed ? (
+        <div className="px-3 pb-2 hidden lg:block">
+          <button type="button" onClick={() => onCollapse(false)} aria-label="Expand sidebar" className="w-full inline-flex items-center justify-center rounded-lg p-2.5 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors">
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      <nav className={`flex-1 overflow-y-auto ${collapsed ? 'px-3' : 'px-4'} py-2`}>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="mb-4">
+            {!collapsed ? <p className="px-3 pb-2 font-label text-[11px] tracking-[0.12em] uppercase text-on-surface-variant/70">{group.label}</p> : null}
+            <div className="flex flex-col gap-1.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
+                return (
+                  <NavLink
+                    key={item.key}
+                    to={item.href}
+                    title={collapsed ? item.label : undefined}
+                    onClick={onNavigate}
+                    className={`group relative flex items-center ${collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'} py-3 rounded-2xl font-label text-[13px] transition-all duration-200 ${active ? 'bg-primary text-on-primary shadow-[0_10px_20px_-10px_rgba(124,58,237,0.7)]' : 'text-on-surface-variant hover:bg-surface-container-low/80 hover:text-on-surface'}`}
+                  >
+                    <span className={`${active ? 'text-on-primary' : 'text-on-surface-variant group-hover:text-primary'} transition-colors`}>
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                    </span>
+                    {!collapsed ? <span className="min-w-0 truncate">{item.label}</span> : null}
+                    {!collapsed && active ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white/80 shadow-[0_0_0_3px_rgba(255,255,255,0.12)]" aria-hidden="true" /> : null}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className={`${collapsed ? 'p-3' : 'p-4'} mt-auto shrink-0`}>
+        <div className={`rounded-[20px] border border-outline-variant/60 bg-gradient-to-b from-white to-surface-container-low/50 shadow-sm ${collapsed ? 'p-2' : 'p-3'}`}>
+          <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'}`}>
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary via-violetBrand-600 to-primary-container text-on-primary inline-flex items-center justify-center font-label text-label-sm shadow-sm ring-1 ring-white/30 shrink-0">
+              {initials}
+            </div>
+            {!collapsed ? (
+              <div className="min-w-0 flex-1">
+                <p className="font-title text-title-md text-on-surface truncate">{name}</p>
+                <p className="font-body text-label-sm text-on-surface-variant truncate">{email}</p>
+              </div>
+            ) : null}
+          </div>
+          {!collapsed ? (
+            <button type="button" onClick={handleSignOut} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          ) : (
+            <button type="button" onClick={handleSignOut} title="Sign out" aria-label="Sign out" className="mt-2 flex w-full items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest p-2.5 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  );
 }
 
 export default function AdminLayout({ children }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('kl_admin_collapsed') === 'true');
+  const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
+  useEffect(() => { localStorage.setItem('kl_admin_collapsed', String(collapsed)); }, [collapsed]);
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
   useEffect(() => {
-    localStorage.setItem('kl_admin_collapsed', String(collapsed));
-  }, [collapsed]);
-
-  const isActive = (href) => location.pathname === href || location.pathname.startsWith(`${href}/`);
-
-  const renderGroup = (group) => (
-    <div key={group.label} className="mb-gutter-lg">
-      <span className="mb-gutter-sm block font-label text-label-xs text-on-surface-variant uppercase tracking-wider">
-        {group.label}
-      </span>
-      <div className="flex flex-col gap-gutter-xs">
-        {group.items.map((item) => {
-          const active = isActive(item.href);
-          return (
-            <NavLink
-              key={item.key}
-              to={item.href}
-              className={({ isActive }) => `flex items-center gap-gutter-sm rounded-lg px-gutter-md py-gutter-sm text-sm font-label transition-colors duration-state-change ${
-                isActive
-                  ? 'bg-primary/10 text-primary border border-primary/20'
-                  : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
-              }`}
-            >
-              <IconMap name={item.icon} />
-              <span className={`min-w-0 truncate ${collapsed ? 'hidden' : ''}`}>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const drawerWidth = collapsed ? 'w-16' : 'w-80';
-  const drawerMinWidth = collapsed ? 'min-w-16' : 'min-w-80';
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   return (
-    <div className="flex h-screen bg-surface-container-low">
-      {/* Sidebar */}
-      <aside
-        className={`${drawerMinWidth} ${drawerWidth} bg-surface border-r border-outline-variant flex flex-col transition-all duration-state-change z-20 lg:static`}
-        aria-label="Main navigation"
-      >
-        <div className="flex items-center justify-between px-gutter-md py-gutter-lg shrink-0">
-          <Link to="/" className="flex items-center gap-gutter-sm min-w-0 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Go to homepage">
-            {collapsed ? <BrandMark className="h-8 w-8" /> : <img src="/kofilartey-logo.png" alt="kofiLartey" className="h-7 w-auto" draggable="false" />}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="inline-flex items-center justify-center rounded-md p-gutter-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors"
-          >
-            {collapsed ? (
-              <svg className="h-4 w-4" aria-hidden="true"><path d="M15 19l-7-7 7-7M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            ) : (
-              <svg className="h-4 w-4" aria-hidden="true"><path d="M9 5l7 7-7 7M19 12H5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            )}
-          </button>
+    <AdminMenuContext.Provider value={{ openMobile: () => setMobileOpen(true) }}>
+      <div className="flex min-h-screen bg-[#F7F7FB] lg:h-screen lg:overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+          <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-violetBrand-200/30 blur-3xl" />
+          <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-[#FDECEF]/60 blur-3xl" />
         </div>
+        <aside className={`${collapsed ? 'w-[84px] min-w-[84px]' : 'w-[288px] min-w-[288px]'} hidden lg:flex h-screen shrink-0 overflow-y-auto border-r border-outline-variant/60 bg-white/80 backdrop-blur-xl flex-col transition-all duration-200 z-20`} aria-label="Main navigation">
+          <SidebarContent collapsed={collapsed} onCollapse={setCollapsed} showCollapse />
+        </aside>
 
-        <nav className="flex-1 overflow-y-auto px-gutter-sm py-gutter-md space-y-gutter-xs">
-          {NAV_GROUPS.map(renderGroup)}
-        </nav>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <button type="button" aria-label="Close menu" className="absolute inset-0 bg-on-surface/35 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
+            <aside className="absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-outline-variant/60 bg-white/95 backdrop-blur-xl shadow-2xl">
+              <SidebarContent collapsed={false} onNavigate={() => setMobileOpen(false)} showCollapse={false} />
+            </aside>
+          </div>
+        ) : null}
 
-        <div className="shrink-0 p-gutter-lg border-t border-outline-variant">
-          <button
-            type="button"
-            className="flex w-full items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm text-sm font-label text-on-surface transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            onClick={() => {}}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span className={collapsed ? 'hidden' : 'block'}>Sign out</span>
-          </button>
+        <div className="flex min-w-0 min-h-0 flex-1 flex-col lg:overflow-y-auto">
+          {children}
         </div>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex flex-col flex-1 min-w-0">
-        {children}
       </div>
-    </div>
+    </AdminMenuContext.Provider>
   );
 }

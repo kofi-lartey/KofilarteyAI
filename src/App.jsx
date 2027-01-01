@@ -1,4 +1,4 @@
-﻿import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import Dashboard from './pages/Dashboard'
 import ForgotPassword from './pages/ForgotPassword'
@@ -10,8 +10,20 @@ import VerifyEmail from './pages/VerifyEmail'
 import AboutYou from './pages/onboarding/AboutYou'
 import AiBuilder from './pages/onboarding/AiBuilder'
 import AiDraftReview from './pages/onboarding/AiDraftReview'
-import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
+import AdminOverview from './pages/admin/AdminOverview'
+import AdminMonitoring from './pages/admin/AdminMonitoring'
+import AdminTransactions from './pages/admin/AdminTransactions'
+import AdminRefunds from './pages/admin/AdminRefunds'
+import AdminDisbursements from './pages/admin/AdminDisbursements'
+import AdminUsers from './pages/admin/AdminUsers'
+import AdminUserDetail from './pages/admin/AdminUserDetail'
+import AdminUserLinks from './pages/admin/AdminUserLinks'
+import AdminReviews from './pages/admin/AdminReviews'
+import AdminPlans from './pages/admin/AdminPlans'
+import AdminAudit from './pages/admin/AdminAudit'
+import AdminSettingsPage from './pages/admin/AdminSettings'
+import SuperAdminRoute from './components/admin/SuperAdminRoute'
 import Audience from './pages/dashboard/Audience'
 import AiSuggestions from './pages/dashboard/AiSuggestions'
 import Bookings from './pages/dashboard/Bookings'
@@ -124,14 +136,25 @@ export default function App() {
         <Route path="/dashboard/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
         <Route path="/dashboard/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
         <Route path="/dashboard/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-        <Route
-          path="/admin/dashboard"
-          element={
-            <ProtectedRoute>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
+        <Route path="/admin/dashboard" element={<SuperAdminRoute><AdminOverview /></SuperAdminRoute>} />
+        <Route path="/admin/overview" element={<SuperAdminRoute><AdminOverview /></SuperAdminRoute>} />
+        <Route path="/admin/analytics" element={<SuperAdminRoute><AdminMonitoring /></SuperAdminRoute>} />
+        <Route path="/admin/monitoring" element={<SuperAdminRoute><AdminMonitoring /></SuperAdminRoute>} />
+        <Route path="/admin/finance/transactions" element={<SuperAdminRoute><AdminTransactions /></SuperAdminRoute>} />
+        <Route path="/admin/refunds" element={<SuperAdminRoute><AdminRefunds /></SuperAdminRoute>} />
+        <Route path="/admin/disbursements" element={<SuperAdminRoute><AdminDisbursements /></SuperAdminRoute>} />
+        <Route path="/admin/users" element={<SuperAdminRoute><AdminUsers /></SuperAdminRoute>} />
+        <Route path="/admin/users/:userId" element={<SuperAdminRoute><AdminUserDetail /></SuperAdminRoute>} />
+        <Route path="/admin/user-links" element={<SuperAdminRoute><AdminUserLinks /></SuperAdminRoute>} />
+        <Route path="/admin/reviews" element={<SuperAdminRoute><AdminReviews /></SuperAdminRoute>} />
+        <Route path="/admin/plans" element={<SuperAdminRoute><AdminPlans /></SuperAdminRoute>} />
+        <Route path="/admin/audit" element={<SuperAdminRoute><AdminAudit /></SuperAdminRoute>} />
+        <Route path="/admin/settings" element={<SuperAdminRoute><AdminSettingsPage /></SuperAdminRoute>} />
+        <Route path="/admin/billing" element={<Navigate to="/admin/plans" replace />} />
+        <Route path="/admin/customers" element={<Navigate to="/admin/users" replace />} />
+        <Route path="/admin/orders" element={<Navigate to="/admin/finance/transactions" replace />} />
+        <Route path="/admin/products" element={<Navigate to="/admin/overview" replace />} />
         <Route path="/:handle" element={<PublicStore />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

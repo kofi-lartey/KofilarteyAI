@@ -10,7 +10,7 @@ import StatusAlert from '../components/auth/StatusAlert'
 import TextInput from '../components/auth/TextInput'
 
 export default function Login() {
-  const { login, isAuthenticated } = useAuth()
+  const { login, isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -22,7 +22,10 @@ export default function Login() {
 
   const from = location.state?.from?.pathname || '/dashboard'
 
-  if (isAuthenticated) return <Navigate to={from} replace />
+  if (isAuthenticated) {
+    const dest = (user?.role === 'admin' || user?.isSuperAdmin) ? '/admin/overview' : from
+    return <Navigate to={dest} replace />
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,9 +44,10 @@ export default function Login() {
     const result = await login({ email, password })
     setLoading(false)
 
-    if (result.ok) {
+if (result.ok) {
       const onboardingComplete = Boolean(result.user?.onboardingCompleted);
-      navigate(onboardingComplete ? from : '/onboarding/about-you', { replace: true })
+      const isAdmin = result.user?.role === 'admin' || result.user?.isSuperAdmin;
+      navigate(isAdmin ? '/admin/overview' : (onboardingComplete ? from : '/onboarding/about-you'), { replace: true })
       return
     }
 
