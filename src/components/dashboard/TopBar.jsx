@@ -34,7 +34,7 @@ function getInitials(name, email) {
   return ((parts[0]?.[0] || 'K') + (parts[1]?.[0] || parts[0]?.[1] || 'L')).toUpperCase();
 }
 
-export default function TopBar({ onMenuClick, title, action }) {
+export default function TopBar({ onMenuClick, title, action, notificationCount = 0, onNotificationsClick }) {
   const location = useLocation();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
@@ -77,9 +77,15 @@ export default function TopBar({ onMenuClick, title, action }) {
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {action ? <div className="hidden sm:block">{action}</div> : null}
 
-          <button type="button" className="relative inline-flex items-center justify-center w-10 h-10 rounded-2xl border border-outline-variant/70 bg-white/80 text-on-surface-variant hover:text-primary hover:border-primary/20 hover:bg-primary-tint/30 transition-all shadow-sm" aria-label="Notifications">
+<button type="button" onClick={onNotificationsClick} className="relative inline-flex items-center justify-center w-10 h-10 rounded-2xl border border-outline-variant/70 bg-white/80 text-on-surface-variant hover:text-primary hover:border-primary/20 hover:bg-primary-tint/30 transition-all shadow-sm" aria-label={notificationCount > 0 ? `Notifications, ${notificationCount} unread` : "Notifications"} aria-expanded={Boolean(onNotificationsClick)}>
             <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-coral ring-2 ring-white" aria-hidden="true" />
+            {notificationCount > 0 ? (
+              <span className="absolute -top-1 -right-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                {notificationCount > 9 ? "9+" : notificationCount}
+              </span>
+            ) : (
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-coral ring-2 ring-white" aria-hidden="true" />
+            )}
           </button>
 
           <Link to="/dashboard/settings/profile" className="inline-flex items-center gap-3 rounded-2xl border border-outline-variant/70 bg-white/80 pl-1 pr-1 sm:pr-3.5 py-1 hover:bg-surface-container-low hover:border-primary/20 transition-all shadow-sm" aria-label="Open profile settings">

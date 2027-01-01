@@ -146,7 +146,8 @@ export default function Settings() {
   const [prefs, setPrefs] = useState(() => load(PREFS_KEY, {
     orderEmails: true,
     bookingEmails: true,
-    marketingTips: true,
+    bookingReminders: true,
+    marketingTips: false,
     productUpdates: false,
     weeklyDigest: true,
   }));
@@ -184,6 +185,7 @@ export default function Settings() {
   useEffect(() => {
     if (location.pathname.includes('/billing')) setTab('billing');
     else if (location.pathname.includes('/profile')) setTab('profile');
+    else if (location.pathname.includes('/notifications')) setTab('notifications');
   }, [location.pathname]);
 
   useEffect(() => {
@@ -949,11 +951,13 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
               {tab === 'notifications' && (
                 <div className="rounded-xl border border-outline-variant/70 bg-surface-container-lowest shadow-sm overflow-hidden">
                   <div className="p-6 flex flex-col gap-3">
-                    <Toggle checked={prefs.orderEmails} onChange={(v) => setPrefs({ ...prefs, orderEmails: v })} label="Order notifications" description="Get an email when someone buys a product or download." />
+                    <Toggle checked={prefs.orderEmails} onChange={(v) => setPrefs({ ...prefs, orderEmails: v })} label="Order notifications" description="Get an email when someone buys from your store." />
                     <Toggle checked={prefs.bookingEmails} onChange={(v) => setPrefs({ ...prefs, bookingEmails: v })} label="Booking notifications" description="Get notified when a new coaching session is booked." />
+                    <Toggle checked={prefs.bookingReminders} onChange={(v) => setPrefs({ ...prefs, bookingReminders: v })} label="Booking reminders" description="Receive reminders for your upcoming bookings." />
                     <Toggle checked={prefs.weeklyDigest} onChange={(v) => setPrefs({ ...prefs, weeklyDigest: v })} label="Weekly performance digest" description="A weekly summary of views, sales, and audience growth." />
                     <Toggle checked={prefs.marketingTips} onChange={(v) => setPrefs({ ...prefs, marketingTips: v })} label="Growth tips" description="Occasional tips to help you sell more with your store." />
                     <Toggle checked={prefs.productUpdates} onChange={(v) => setPrefs({ ...prefs, productUpdates: v })} label="Product updates" description="New features and improvements to kofiLartey." />
+                    <p className="font-body text-label-sm text-on-surface-variant">Order and booking emails control updates about your store. Confirmations and reminders for purchases you make are separate and required to complete your transaction.</p>
                   </div>
                   <div className="px-6 py-4 bg-surface-container-low/40 border-t border-outline-variant/60 flex items-center justify-end gap-3">
                     <button type="button" onClick={handleSavePrefs} className="inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-5 py-2.5 font-label text-label-lg hover:bg-primary-container transition-colors">Save preferences</button>

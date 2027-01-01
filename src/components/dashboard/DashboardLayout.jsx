@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -16,6 +16,7 @@ import {
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../onboarding/BrandMark';
 import { useAuth } from '../../auth/AuthContext';
+import NotificationCenter from './NotificationCenter';
 import TopBar from './TopBar';
 
 const NAV = [
@@ -175,7 +176,11 @@ function SidebarContent({ collapsed, onCollapse, onNavigate, showCollapse }) {
 export default function DashboardLayout({ children, title, action }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('kl_dash_collapsed') === 'true');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const location = useLocation();
+
+  const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
 
   useEffect(() => {
     localStorage.setItem('kl_dash_collapsed', String(collapsed));
@@ -215,7 +220,8 @@ export default function DashboardLayout({ children, title, action }) {
       ) : null}
 
       <div className="flex min-w-0 min-h-0 flex-1 flex-col lg:overflow-y-auto">
-        <TopBar title={title} action={action} onMenuClick={() => setMobileOpen(true)} />
+        <TopBar title={title} action={action} onMenuClick={() => setMobileOpen(true)} notificationCount={unreadCount} onNotificationsClick={() => setNotificationsOpen(true)} />
+        <NotificationCenter open={notificationsOpen} onClose={closeNotifications} onCountChange={setUnreadCount} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
     </div>

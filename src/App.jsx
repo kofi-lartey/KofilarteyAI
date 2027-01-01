@@ -114,6 +114,7 @@ export default function App() {
         <Route path="/dashboard/ai/recommendations" element={<ProtectedRoute><AiSuggestions /></ProtectedRoute>} />
         <Route path="/dashboard/settings/profile" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/dashboard/settings/billing" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/dashboard/settings/notifications" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/dashboard/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
         <Route path="/dashboard/products/new" element={<ProtectedRoute><ProductForm /></ProtectedRoute>} />
         <Route path="/dashboard/products/:productId/edit" element={<ProtectedRoute><ProductForm /></ProtectedRoute>} />
