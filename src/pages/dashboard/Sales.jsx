@@ -55,7 +55,15 @@ export default function Sales() {
       const plan = r.billing.plan || {};
       if (plan.tier) next.plan = plan.tier;
       if (plan.status) next.planStatus = plan.status;
+      if (plan.trialStartedAt) next.trialStartedAt = plan.trialStartedAt;
+      if (plan.trialEndsAt) next.trialEndsAt = plan.trialEndsAt;
+      if (plan.currentPeriodStart) next.currentPeriodStart = plan.currentPeriodStart;
+      if (plan.currentPeriodEnd) next.currentPeriodEnd = plan.currentPeriodEnd;
+      if (plan.cancelAtPeriodEnd !== undefined) next.cancelAtPeriodEnd = Boolean(plan.cancelAtPeriodEnd);
+      if (plan.interval) next.interval = plan.interval;
+      if (plan.trialsUsed !== undefined) next.trialsUsed = Number(plan.trialsUsed) || 0;
       if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
+      if (plan.cancelledAt) next.planCancelledAt = plan.cancelledAt;
       setBilling(saveBilling(next));
     })();
     return () => { on = false; };

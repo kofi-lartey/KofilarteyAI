@@ -27,16 +27,17 @@ import RichTextEditor from '../../components/ui/RichTextEditor';
 import { useAuth } from '../../auth/AuthContext';
 import {
   formatMoney,
+  getEffectivePlanTier,
   isPayoutReady,
+  isTrialPlan,
   loadBilling,
   nextPayoutLabel,
-  normalizePlanTier,
   payoutStatusMeta,
   saveBilling,
   scheduleLabel,
   validateBilling,
 } from '../../settings/billingStore';
-import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, updateMyPlan,
+import { getMyStore, updateMyStore, getMyBilling, updateMyBilling, updateMyPlan, startProTrial,
 getMyPreferences, updateMyPreferences, updateMyProfile } from '../../lib/profileApi';
 import { initializePlanUpgrade, verifyPlanUpgrade } from '../../lib/paymentsApi';
 import { rewriteText } from '../../lib/aiApi';
@@ -65,6 +66,24 @@ function load(key, fallback) {
 
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+}
+
+function applyPlanState(next, plan = {}) {
+  if (plan.tier) next.plan = plan.tier;
+  if (plan.status) next.planStatus = plan.status;
+  if (plan.trialStartedAt) next.trialStartedAt = plan.trialStartedAt;
+  if (plan.trialEndsAt) next.trialEndsAt = plan.trialEndsAt;
+  if (plan.currentPeriodStart) next.currentPeriodStart = plan.currentPeriodStart;
+  if (plan.currentPeriodEnd) next.currentPeriodEnd = plan.currentPeriodEnd;
+  if (plan.cancelAtPeriodEnd !== undefined) next.cancelAtPeriodEnd = Boolean(plan.cancelAtPeriodEnd);
+  if (plan.interval) next.interval = plan.interval;
+  if (plan.trialsUsed !== undefined) next.trialsUsed = Number(plan.trialsUsed) || 0;
+  if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
+  if (plan.cancelledAt) next.planCancelledAt = plan.cancelledAt;
+  if (plan.provider) next.planProvider = plan.provider;
+  if (plan.lastPaidAt) next.planLastPaidAt = plan.lastPaidAt;
+  if (plan.lastPaymentReference) next.planLastPaymentReference = plan.lastPaymentReference;
+  return next;
 }
 
 function Field({ label, hint, children }) {
@@ -223,13 +242,7 @@ export default function Settings() {
       if (b.ok && b.billing && Object.keys(b.billing).length) {
         const nextBilling = { ...loadBilling(), ...b.billing };
         const plan = b.billing.plan || {};
-        if (plan.tier) nextBilling.plan = plan.tier;
-        if (plan.status) nextBilling.planStatus = plan.status;
-        if (plan.activatedAt) nextBilling.planActivatedAt = plan.activatedAt;
-        if (plan.cancelledAt) nextBilling.planCancelledAt = plan.cancelledAt;
-        if (plan.provider) nextBilling.planProvider = plan.provider;
-        if (plan.lastPaidAt) nextBilling.planLastPaidAt = plan.lastPaidAt;
-        if (plan.lastPaymentReference) nextBilling.planLastPaymentReference = plan.lastPaymentReference;
+        applyPlanState(nextBilling, plan);
         const merged = saveBilling(nextBilling);
         setBilling(merged);
       }
@@ -258,14 +271,10 @@ export default function Settings() {
       setPlanVerifyState('verifying');
       const r = await verifyPlanUpgrade(ref);
       if (!on) return;
-      if (r.ok && (r.data?.verified || r.data?.ok)) {
-        const next = { ...loadBilling(), ...(r.data?.billing || {}) };
-        const plan = r.data?.plan || r.data?.billing?.plan || {};
-        if (plan.tier) next.plan = plan.tier;
-        if (plan.status) next.planStatus = plan.status;
-        if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
-        if (plan.lastPaidAt) next.planLastPaidAt = plan.lastPaidAt;
-        if (plan.lastPaymentReference) next.planLastPaymentReference = plan.lastPaymentReference;
+      if (r.ok && (r.verified || r.ok)) {
+        const next = { ...loadBilling(), ...(r.billing || {}) };
+        const plan = r.plan || r.billing?.plan || {};
+        applyPlanState(next, plan);
         setBilling(saveBilling(next));
         setPlanVerifyState('success');
         flash('Payment confirmed. Paid plan is active.');
@@ -396,6 +405,16 @@ export default function Settings() {
   const updateBilling = (patch) => setBilling((b) => ({ ...b, ...patch }));
   const updatePayout = (patch) => setBilling((b) => ({ ...b, payout: { ...b.payout, ...patch } }));
 
+  const syncBillingFromServer = async () => {
+    const r = await getMyBilling();
+    if (!r.ok) return false;
+    const plan = r.plan || r.billing?.plan || {};
+    const next = { ...billing, ...(r.billing || {}) };
+    applyPlanState(next, plan);
+    setBilling(saveBilling(next));
+    return true;
+  };
+
   const persistBilling = async (next, okMsg) => {
     const savedValue = saveBilling(next);
     setBilling(savedValue);
@@ -411,8 +430,20 @@ export default function Settings() {
       setIsUpdatingPlan(true);
       try {
         const r = await initializePlanUpgrade();
-        const authUrl = r?.data?.authorizationUrl || r?.authorizationUrl;
-        if (!r.ok || !authUrl) { flashError(r.error || 'Could not start Paystack checkout for the plan upgrade.'); return; }
+        const authUrl = r.authorizationUrl || r.data?.authorizationUrl;
+        if (!r.ok) {
+          if (r.code === 'PLAN_ALREADY_ACTIVE') {
+            await syncBillingFromServer();
+            flashError('Your paid plan is already active.');
+          } else {
+            flashError(r.error || 'Could not start Paystack checkout for the plan upgrade.');
+          }
+          return;
+        }
+        if (!authUrl) {
+          flashError('Paystack checkout did not return a payment link. Please try again.');
+          return;
+        }
         window.location.assign(authUrl);
         return;
       } finally {
@@ -426,10 +457,7 @@ export default function Settings() {
       if (!r.ok) { flashError(r.error || 'Failed to update plan.'); return; }
       const next = { ...billing, ...(r.billing || {}) };
       const plan = r.plan || r.billing?.plan || {};
-      if (plan.tier) next.plan = plan.tier;
-      if (plan.status) next.planStatus = plan.status;
-      if (plan.activatedAt) next.planActivatedAt = plan.activatedAt;
-      if (plan.cancelledAt) next.planCancelledAt = plan.cancelledAt;
+      applyPlanState(next, plan);
       setBilling(saveBilling(next));
       setShowUpgradeConfirm(false);
       flash('Switched to Free plan. A 5% platform fee applies to future sales.');
@@ -438,8 +466,36 @@ export default function Settings() {
     }
   };
 
+  const handleStartTrial = async () => {
+    if (isUpdatingPlan) return;
+    setIsUpdatingPlan(true);
+    try {
+      const r = await startProTrial();
+      if (!r.ok) {
+        if (r.code === 'PLAN_ALREADY_ACTIVE') {
+          await syncBillingFromServer();
+          flashError('Your paid plan is already active.');
+        } else if (r.code === 'TRIAL_ALREADY_USED') {
+          await syncBillingFromServer();
+          flashError('This Pro trial has already been used. You can upgrade to the Paid plan.');
+        } else {
+          flashError(r.error || 'Could not start your Pro trial.');
+        }
+        return;
+      }
+      const plan = r.plan || r.billing?.plan || {};
+      const next = { ...billing, ...(r.billing || {}) };
+      applyPlanState(next, plan);
+      setBilling(saveBilling(next));
+      setShowUpgradeConfirm(false);
+      flash('14-day Pro trial started. The 0% platform fee applies during the trial.');
+    } finally {
+      setIsUpdatingPlan(false);
+    }
+  };
+
   const handleSaveBilling = async () => {
-    const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim() };
+    const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim(), paymentPhone: billing.paymentPhone.trim() };
     const { errors, valid } = validateBilling(next);
     setBillingErrors(errors);
     if (!valid) { flashError('Fix the highlighted billing fields before saving.'); return; }
@@ -449,7 +505,7 @@ export default function Settings() {
   };
 
   const ensureBillingValidForConnect = () => {
-    const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim() };
+    const next = { ...billing, billingEmail: billing.billingEmail.trim(), legalName: billing.legalName.trim(), paymentPhone: billing.paymentPhone.trim() };
     const { errors, valid } = validateBilling(next);
     setBillingErrors(errors);
     if (!valid) { flashError('Complete billing details before connecting payouts.'); setTab('billing'); return false; }
@@ -484,6 +540,19 @@ export default function Settings() {
 
   const payoutReady = isPayoutReady(billing);
   const payoutMeta = payoutStatusMeta(billing.payout?.status);
+  const planTier = getEffectivePlanTier(billing);
+  const planTrial = isTrialPlan(billing);
+  const planBadge = planTrial
+    ? `Trial${billing.trialEndsAt ? ` · ends ${new Date(billing.trialEndsAt).toLocaleDateString()}` : ''}`
+    : planTier === 'paid' ? 'Paid · Active' : 'Free plan';
+  const planTitle = planTrial ? 'Pro Coach · Trial' : planTier === 'paid' ? 'Pro Coach · Active' : 'Free';
+  const planPrice = planTrial ? 'GHS0' : planTier === 'paid' ? 'GHS19' : 'GHS0';
+  const planPriceSuffix = planTrial ? '/ trial (14 days)' : planTier === 'paid' ? 'one-time' : '/ month';
+  const planDescription = planTrial
+    ? '0% platform fee during the trial. GHS19 one-time after the trial ends.'
+    : planTier === 'paid'
+      ? 'No 5% platform transaction fee on subsequent successful sales. One-time activation; no auto-renewal in the current build.'
+      : 'A 5% platform transaction fee is deducted from every successful payment.';
   const fromSales = searchParams.get('from') === 'sales';
 
 const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
@@ -738,34 +807,47 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-label text-label-sm text-on-surface-variant uppercase tracking-wide">Current plan</p>
-                          <p className="font-headline text-headline-sm text-on-surface mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'Free'}</p>
-                          <p className="font-body text-body-sm text-on-surface-variant mt-1">{normalizePlanTier(billing.plan) === 'paid' ? 'No 5% platform transaction fee on subsequent successful sales.' : 'A 5% platform transaction fee is deducted from every successful payment.'}</p>
+                          <p className="font-headline text-headline-sm text-on-surface mt-1">{planTitle}</p>
+                          <p className="font-body text-body-sm text-on-surface-variant mt-1">{planDescription}</p>
                         </div>
-                        <span className={`inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ${normalizePlanTier(billing.plan) === 'paid' ? 'bg-primary-tint text-on-primary-tint' : 'bg-surface-container text-on-surface-variant'}`}>{normalizePlanTier(billing.plan) === 'paid' ? 'Paid  ·  Active' : 'Free plan'}</span>
+                        <div className="flex items-center gap-2">
+                        <span className={`inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ${planTier === 'paid' ? 'bg-primary-tint text-on-primary-tint' : 'bg-surface-container text-on-surface-variant'}`}>{planBadge}</span>
+                        <button type="button" title="Refresh plan status" onClick={async () => { const ok = await syncBillingFromServer(); if (ok) flash('Plan status refreshed.'); else flashError('Could not refresh plan status.'); }} className="inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" aria-label="Refresh plan status">
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        </button>
                       </div>
-                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{normalizePlanTier(billing.plan) === 'paid' ? 'Paid' : 'GHS0'}</span><span className="font-body text-body-sm text-on-surface-variant">/ month</span></div>
-                      {normalizePlanTier(billing.plan) === 'paid' && billing.planActivatedAt ? (
+                      </div>
+                      <div className="flex items-baseline gap-1"><span className="font-headline text-headline-lg text-on-surface">{planPrice}</span><span className="font-body text-body-sm text-on-surface-variant">{planPriceSuffix}</span></div>
+                      {planTrial && billing.trialEndsAt ? (
+                        <p className="font-body text-label-sm text-on-surface-variant">Trial ends {new Date(billing.trialEndsAt).toLocaleDateString()}</p>
+                      ) : null}
+                      {!planTrial && planTier === 'paid' && billing.planActivatedAt ? (
                         <p className="font-body text-label-sm text-on-surface-variant">Activated {new Date(billing.planActivatedAt).toLocaleDateString()}</p>
                       ) : null}
                       <ul className="flex flex-col gap-2">
-                        {(normalizePlanTier(billing.plan) === 'paid'
-                          ? ['Everything in Free', 'No 5% platform transaction fee on subsequent sales', 'Priority billing support (manual)']
+                        {(planTier === 'paid'
+                          ? ['Everything in Free', '0% platform fee during trial or on paid plans', 'Priority billing support (manual)']
                           : ['Public store page', 'Digital products & bookings', 'Order tracking', '5% platform fee on successful payments']
                         ).map((f) => (
                           <li key={f} className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant"><Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />{f}</li>
                         ))}
                       </ul>
                       <div className="pt-2 border-t border-outline-variant/50 flex flex-col gap-3">
-                        {normalizePlanTier(billing.plan) !== 'paid' ? (
+                        {planTier === 'free' ? (
                           <>
-                            <p className="font-body text-body-sm text-on-surface-variant">Upgrade to Paid to remove the 5% platform transaction fee on future sales. Existing orders keep the fee that was applied at purchase time.</p>
+                            <p className="font-body text-body-sm text-on-surface-variant">Try Pro for 14 days with 0% platform fee. No payment is taken to start the trial. After the trial, the Free 5% fee applies unless you upgrade. Existing orders keep the fee that was applied at purchase time.</p>
                             {planVerifyState === 'verifying' ? <p className="font-body text-body-sm text-primary">Confirming your Paystack payment...</p> : null}
                             {planVerifyState === 'failed' ? <p className="font-body text-body-sm text-error">Payment was not confirmed. You can try again.</p> : null}
                             {!showUpgradeConfirm ? (
-                              <button type="button" onClick={() => setShowUpgradeConfirm(true)} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary text-on-primary px-4 py-2.5 font-label text-label-md hover:bg-primary-container transition-colors">
-                                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                                Upgrade to Paid
-                              </button>
+                              <div className="flex flex-col gap-2">
+                                <button type="button" onClick={handleStartTrial} disabled={isUpdatingPlan} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary text-on-primary px-4 py-2.5 font-label text-label-md hover:bg-primary-container transition-colors disabled:opacity-60">
+                                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                                  {isUpdatingPlan ? 'Starting trial...' : 'Start 14-day Pro trial'}
+                                </button>
+                                <button type="button" onClick={() => setShowUpgradeConfirm(true)} className="inline-flex w-fit items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors">
+                                  Upgrade to Paid with Paystack
+                                </button>
+                              </div>
                             ) : (
                               <div className="rounded-md border border-primary/20 bg-primary-tint/20 p-4 flex flex-col gap-3">
                                 <div>
@@ -778,6 +860,15 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                                 </div>
                               </div>
                             )}
+                          </>
+                        ) : planTrial ? (
+                          <>
+                            <div className="rounded-md border border-primary/15 bg-primary-tint/20 px-4 py-3 flex flex-col gap-1">
+                              <p className="font-title text-title-sm text-on-surface">Pro trial active</p>
+                              <p className="font-body text-body-sm text-on-surface-variant">The 0% platform fee applies until {billing.trialEndsAt ? new Date(billing.trialEndsAt).toLocaleDateString() : 'the trial end date'}. After the trial ends, the Free 5% fee applies unless you upgrade.</p>
+                            </div>
+                            <button type="button" onClick={() => handlePlanChange('free')} disabled={isUpdatingPlan} className="inline-flex w-fit items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60">{isUpdatingPlan ? 'Updating...' : 'Switch to Free / end trial'}</button>
+                            <p className="font-body text-label-sm text-on-surface-variant">No auto-renewing subscription is active yet. Upgrade when you’re ready.</p>
                           </>
                         ) : (
                           <>
@@ -910,6 +1001,10 @@ const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
                         </Field>
                         <Field label="Postal code (optional)">
                           <Input value={billing.postalCode} onChange={(e) => updateBilling({ postalCode: e.target.value })} placeholder="Postal code" />
+                        </Field>
+                        <Field label="Payment phone number" hint="Mobile money number used to receive payouts (e.g. 024 123 4567).">
+                          <Input value={billing.paymentPhone} onChange={(e) => { updateBilling({ paymentPhone: e.target.value }); setBillingErrors((p) => ({ ...p, paymentPhone: undefined })); }} placeholder="024 123 4567" />
+                          <FieldError message={billingErrors.paymentPhone} />
                         </Field>
                       </div>
                     </div>

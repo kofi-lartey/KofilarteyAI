@@ -84,12 +84,12 @@ export default function Pricing() {
             <div>
               <p className="text-sm font-semibold text-violetBrand-600">Pro Coach</p>
               <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">For growing coaches</h3>
-              <p className="mt-2 text-[15px] leading-7 text-muted">Keep 100% of your revenue with professional tools.</p>
+              <p className="mt-2 text-[15px] leading-7 text-muted">Try Pro for 14 days with 0% platform fee, then keep 100% of your revenue with professional tools.</p>
               <div className="mt-7 flex items-end gap-2">
                 <span className="font-display text-5xl font-extrabold tracking-tight text-ink">GHS19</span>
-                <span className="mb-1.5 text-sm text-muted">/ month</span>
+                <span className="mb-1.5 text-sm text-muted">one-time</span>
               </div>
-              <p className="mt-2 text-[13px] font-medium text-emerald-700">0% platform fee — you keep every penny</p>
+              <p className="mt-2 text-[13px] font-medium text-emerald-700">0% platform fee during your 14-day trial · then 0% on the one-time Pro plan</p>
 
               <ul className="mt-8 flex flex-col gap-3.5">
                 {proBenefits.map((benefit) => (
@@ -127,7 +127,7 @@ export default function Pricing() {
           ))}
         </div>
 
-        <p className="mt-6 text-center text-[13px] text-muted">No hidden fees. Cancel anytime. Prices in GBP.</p>
+        <p className="mt-6 text-center text-[13px] text-muted">No hidden fees. Prices in GHS. Start with a 14-day Pro trial; after it ends, the Free 5% fee applies unless you upgrade. You can switch back to Free anytime.</p>
       </div>
     </section>
   )

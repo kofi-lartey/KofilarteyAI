@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, CircleX, Globe, KeyRound, Mail } from 'lucide-react';
 import { resetOnboarding } from '../components/onboarding/onboardingStore'
 import { useAuth } from '../auth/AuthContext';
@@ -40,6 +40,7 @@ function passwordStrength(password) {
 
 export default function SignUpPage() {
   const { signup, resendVerification, verifyEmail } = useAuth();
+  const navigate = useNavigate();
   const [handle, setHandle] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -114,7 +115,7 @@ export default function SignUpPage() {
     const result = await verifyEmail({ email, code: trimmed });
     setVerifying(false);
     if (result.ok) {
-      window.location.assign('/login?verified=1');
+      navigate('/onboarding/about-you', { replace: true });
       return;
     }
     setCodeError(result.error || 'Verification failed. Please try again.');

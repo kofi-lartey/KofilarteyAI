@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, KeyRound, Mail } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { validateEmail } from '../auth/password'
@@ -11,6 +11,7 @@ import TextInput from '../components/auth/TextInput'
 
 export default function VerifyEmail() {
   const { verifyEmail, resendVerification } = useAuth()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const emailParam = searchParams.get('email') || ''
   const [email, setEmail] = useState(emailParam)
@@ -88,7 +89,7 @@ export default function VerifyEmail() {
 
   if (status === 'success') {
     return (
-      <AuthLayout headerAction={headerAction} eyebrow="Verify your email" title="One quick step to launch." subtitle="Your account is confirmed. Sign in to continue setup.">
+      <AuthLayout headerAction={headerAction} eyebrow="Verify your email" title="One quick step to launch." subtitle="Your account is confirmed. Continue to setup.">
         <div className="flex flex-col items-center gap-5 py-4 text-center auth-enter">
           <div className="w-14 h-14 rounded-2xl bg-green-50 text-green-600 inline-flex items-center justify-center ring-8 ring-green-500/[0.06]">
             <Check className="h-6 w-6" aria-hidden="true" />
@@ -99,11 +100,11 @@ export default function VerifyEmail() {
               Email verified
             </h1>
             <p className="font-body text-[15px] leading-7 text-on-surface-variant text-pretty">
-              {message || 'Your email is confirmed. Sign in to continue setting up your store.'}
+              {message || 'Your email is confirmed. Continue to set up your store.'}
             </p>
           </div>
-          <PrimaryButton as={Link} to="/login">
-            Continue to sign in
+          <PrimaryButton as={Link} to="/onboarding/about-you">
+            Continue to setup
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </PrimaryButton>
         </div>

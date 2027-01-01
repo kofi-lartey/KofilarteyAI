@@ -1,3 +1,5 @@
+import { effectivePlan, isTrialActive } from '../lib/plan';
+
 export const BILLING_KEY = 'kl_settings_billing';
 
 export const DEFAULT_BILLING = {
@@ -8,15 +10,23 @@ export const DEFAULT_BILLING = {
   planProvider: '',
   planLastPaidAt: '',
   planLastPaymentReference: '',
+  trialStartedAt: '',
+  trialEndsAt: '',
+  currentPeriodStart: '',
+  currentPeriodEnd: '',
+  cancelAtPeriodEnd: false,
+  interval: 'month',
+  trialsUsed: 0,
   billingEmail: '',
   legalName: '',
   businessType: 'individual',
   country: 'GB',
-  currency: 'GBP',
+  currency: 'GHS',
   addressLine1: '',
   city: '',
   postalCode: '',
   taxId: '',
+  paymentPhone: '',
   payout: {
     provider: 'paystack',
     status: 'not_connected', // not_connected | pending | connected | action_required | disconnected
@@ -109,11 +119,44 @@ export function normalizePlanTier(plan) {
 }
 
 export function isFreeTier(billing) {
-  return normalizePlanTier(billing?.plan) !== 'paid';
+  return getEffectivePlanTier(billing) === 'free';
+}
+
+function planObject(billing) {
+  if (billing?.plan && typeof billing.plan === 'object') return billing.plan;
+  return {
+    tier: normalizePlanTier(billing?.plan),
+    status: billing?.planStatus || 'active',
+    trialStartedAt: billing?.trialStartedAt || null,
+    trialEndsAt: billing?.trialEndsAt || null,
+    currentPeriodStart: billing?.currentPeriodStart || null,
+    currentPeriodEnd: billing?.currentPeriodEnd || null,
+    cancelAtPeriodEnd: Boolean(billing?.cancelAtPeriodEnd),
+    interval: billing?.interval || 'month',
+    trialsUsed: Number(billing?.trialsUsed || 0),
+  };
+}
+
+export function getEffectivePlanTier(billing) {
+  return effectivePlan(planObject(billing)) === 'paid' ? 'paid' : 'free';
+}
+
+export function isTrialPlan(billing) {
+  return isTrialActive(planObject(billing));
+}
+
+export function planStatusLabel(billing) {
+  if (isTrialPlan(billing)) return 'Trial';
+  return getEffectivePlanTier(billing) === 'paid' ? 'Active' : 'Free';
+}
+
+export function planPriceLabel(billing) {
+  if (isTrialPlan(billing)) return 'GHS0 during trial · GHS19 one-time after';
+  return getEffectivePlanTier(billing) === 'paid' ? 'GHS19 one-time' : 'GHS0 / month';
 }
 
 export function platformFeeRate(billing) {
-  return isFreeTier(billing) ? 0.05 : 0;
+  return getEffectivePlanTier(billing) === 'paid' ? 0 : 0.05;
 }
 
 export function computeBalance(orders = [], billing) {
@@ -162,10 +205,16 @@ export function validateBilling(billing) {
   const country = (billing.country || '').trim();
   const currency = (billing.currency || '').trim();
   const taxId = (billing.taxId || '').trim();
+  const paymentPhone = (billing.paymentPhone || '').trim();
 
   if (!email) errors.billingEmail = 'Billing email is required.';
   else if (email.length > 254) errors.billingEmail = 'Billing email must be 254 characters or fewer.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.billingEmail = 'Enter a valid billing email address.';
+
+  if (paymentPhone) {
+    const digits = paymentPhone.replace(/[^\d]/g, '');
+    if (digits.length < 7 || digits.length > 15) errors.paymentPhone = 'Enter a valid phone number (7-15 digits).';
+  }
 
   if (!legalName) errors.legalName = 'Legal name is required.';
   else if (legalName.length < 2 || legalName.length > 80) errors.legalName = 'Legal name must be 2-80 characters.';
