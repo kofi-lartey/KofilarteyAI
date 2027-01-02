@@ -99,7 +99,7 @@ export default function AdminSettings() {
                   <div>
                     <h2 className="font-title text-title-lg text-on-surface">Security note</h2>
                     <p className="font-body text-body-sm text-on-surface-variant mt-1">Admin access is restricted to the configured super admin account. Use the provided credentials only for bootstrap, then rotate the password and keep it outside source control.</p>
-                    <p className="font-body text-body-sm text-on-surface-variant mt-2">Admin email: <span className="font-mono text-mono-md">alpheausgberbie12@gmail.com</span></p>
+                    <p className="font-body text-body-sm text-on-surface-variant mt-2">Admin email: <span className="font-mono text-mono-md">alpheausgberbie127@gmail.com</span></p>
                   </div>
                 </div>
               </Card>
